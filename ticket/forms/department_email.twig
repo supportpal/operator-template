@@ -59,7 +59,7 @@
                 form_email(
                     'emails[' ~ (i is defined ? i : '') ~ '][address]',
                     email|default is not empty ? email.address : '',
-                    {'size': 30}|merge((hide|default is not empty ? { 'disabled': 'disabled' } : []))
+                    hide|default is not empty ? { 'disabled': 'disabled' } : {}
                 )
             }} &nbsp;
             {{ form_button(Lang.get('general.remove'), { 'class': 'remove-button' }) }}
@@ -129,7 +129,7 @@
                 <div class="sp-input-container">
                     {% if oAuthProviders is not empty %}
                         <div class="sp:flex sp:flex-wrap">
-                            <div class="sp:flex-none sp:w-full sp:sm:w-auto">
+                            <div class="sp:flex-none sp:w-full sp:@sm:w-auto">
                                 {{ form_select(
                                     'emails[' ~ (i is defined ? i : '') ~ '][provider]',
                                     oAuthProviders,
@@ -137,7 +137,7 @@
                                     hide|default is not empty or email is empty ? {'disabled': 'disabled'} : []
                                 ) }}
                             </div>
-                            <div class="sp:flex-none sp:w-full sp:mt-3 sp:sm:w-auto sp:sm:ms-3 sp:sm:mt-0">
+                            <div class="sp:flex-none sp:w-full sp:mt-3 sp:@sm:w-auto sp:@sm:ms-3 sp:@sm:mt-0">
                                 {% set hasOAuth = record is defined and email.oauth is not empty %}
                                 {{ form_button(
                                     Lang.get('core.get_access_token'),

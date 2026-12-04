@@ -218,7 +218,7 @@
                     </div>
                 </div>
 
-                {% include 'operator.' ~ template ~ '.core.forms.smtp_tab' with {'email_method': record.email_method} %}
+                {% include 'operator.' ~ template ~ '.core.forms.smtp_tab' with {'email_method': record.email_method, 'validateSmtpUrl': route('core.operator.brand.validatesmtp', record.id)} %}
             {% else %}
                 <div class="sp-form-row">
                     {{ form_label('email_method', Lang.get('core.email_method')) }}

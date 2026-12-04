@@ -13,11 +13,11 @@
             <li class="sp-action-group">
                 <button class="sp-action sp-filter-results">
                     <i class="fa-solid fa-filter"></i>
-                    <span class="sp:hidden sp:sm:inline">&nbsp;{{ Lang.get('general.filter') }}</span>
+                    <span class="sp:hidden sp:@sm:inline">&nbsp;{{ Lang.get('general.filter') }}</span>
                 </button>
                 <button class="sp-action sp-filter-datepicker">
                     <i class="fa-solid fa-calendar"></i>
-                    <span class="sp:hidden sp:xs:inline">
+                    <span class="sp:hidden sp:@xs:inline">
                         &nbsp;<span class="sp-filter-datepicker-text">{{ Lang.get('general.date') }}</span>
                     </span>
                 </button>
@@ -89,19 +89,19 @@
                 var self = this;
 
                 Swal.fire({
-                    title: "{{ Lang.get('core.reprocess_email') }}",
+                    title: "{{ Lang.get('core.reprocess_email')|e('js') }}",
                     html: '<p>'
-                        + "{{ Lang.get('core.reprocess_email_desc') }}"
+                        + "{{ Lang.get('core.reprocess_email_desc')|e('js') }}"
                         + '<br /><br /><input type="text" id="textEmailLogForm" size="30" /><br /><span class="sp-description">'
-                        + "{{ Lang.get('core.consume_all') }}"
+                        + "{{ Lang.get('core.consume_all')|e('js') }}"
                     + '</span></p>',
                     showCancelButton: true,
-                    confirmButtonText: "{{ Lang.get('general.retry') }}",
+                    confirmButtonText: "{{ Lang.get('general.retry')|e('js') }}",
                     showLoaderOnConfirm: true,
                     preConfirm: function () {
                         var data = { 'address': $('#textEmailLogForm').val() };
 
-                        return $.get(laroute.route('core.operator.email.log.retry', { 'id': $(self).data('id') }), data)
+                        return $.post(laroute.route('core.operator.email.log.retry', { 'id': $(self).data('id') }), data)
                             .then(function (response) {
                                 if (response.status == 'success') {
                                     return response;

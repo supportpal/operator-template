@@ -3,6 +3,8 @@
         {% set customfield = customfield|merge({'locked': false}) %}
     {% endif %}
 
+    {% set isLocked = (customfield.value is not empty and customfield.locked) or customfieldsReadonly|default is not empty %}
+
     {% set attributes = { 'data-depends-on': customfield.depends_on_option_id } %}
     <div class="sp-form-row {% if customfield.type == 9 %}sp-form-full tox-border-none{% endif %} sp-form-customfields
                 {% if customfield.depends_on_option_id and not customfield.parent_selected %} sp:hidden{% endif %}"
@@ -12,19 +14,34 @@
 
         {{ form_label('customfield[' ~ customfield.id ~ ']', customfield.name) }}
         <div class="sp-input-container">
-            {% if customfield.type == 0 %}
+            {% if form_is_readonly() and customfield.type in [0, 2, 7, 10] %}
+                {# Groups of radios/checkboxes, show the selected option label(s) instead. #}
+                {% if customfield.type == 0 %}
+                    {{ customfield.value is null or customfield.value == '' ? Lang.get('general.na') : (customfield.value ? Lang.get('general.yes') : Lang.get('general.no')) }}
+                {% elseif customfield.type == 10 %}
+                    {% for key, option in customfield.options %}
+                        <div>{{ option }}: {{ customfield.value is not empty and array_key_exists(key, customfield.value) ? customfield.value[key] : Lang.get('general.na') }}</div>
+                    {% endfor %}
+                {% else %}
+                    {% set selected = customfield.options|filter((option, key) => customfield.type == 2
+                        ? customfield.value|default is not empty and in_array(key, customfield.value)
+                        : customfield.value is not null and customfield.value == key) %}
+                    {{ selected is not empty ? selected|join(', ') : Lang.get('general.na') }}
+                {% endif %}
+
+            {% elseif customfield.type == 0 %}
                 <div class="sp-input-group">
                     <label>
                         {{ form_radio('customfield[' ~ customfield.id ~ ']', 1,
                             customfield.value ? true : false,
-                            customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {})
+                            isLocked ? {'disabled': 'disabled'} : {})
                         }} {{ Lang.get('general.yes') }}
                     </label>
                     <br />
                     <label>
                         {{ form_radio('customfield[' ~ customfield.id ~ ']', 0,
                             customfield.value == '0' ? true : false,
-                            customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {})
+                            isLocked ? {'disabled': 'disabled'} : {})
                         }} {{ Lang.get('general.no') }}
                     </label>
                 </div>
@@ -33,7 +50,7 @@
                 <div class="sp-input-group">
                     <label>
                         {{ form_check('customfield[' ~ customfield.id ~ ']', 1, customfield.value,
-                            customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {}) }}
+                            isLocked ? {'disabled': 'disabled'} : {}) }}
                     </label>
                 </div>
 
@@ -45,7 +62,7 @@
                     <label>
                         {{ form_checkbox('customfield[' ~ customfield.id ~ '][]', key,
                             customfield.value|default is not empty and in_array(key, customfield.value) ? true : false,
-                            customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {}) }} {{ option }}
+                            isLocked ? {'disabled': 'disabled'} : {}) }} {{ option }}
                     </label>
                     {% if not loop.last %}
                         <br />
@@ -56,27 +73,30 @@
             {% elseif customfield.type == 3 %}
                 {{ form_text('customfield[' ~ customfield.id ~ ']',
                     customfield.value|default is not empty ? timeWithOffset(customfield.value, false)|date(Config.get('settings.date_format')) : null,
-                    {'class': 'datepicker sp:w-40', 'placeholder': '&#xf073;', 'disabled': customfield.value is not empty and customfield.locked ? 'disabled' : null}) }}
+                    {'class': 'datepicker sp:w-40', 'placeholder': '&#xf073;', 'disabled': isLocked ? 'disabled' : null}) }}
 
             {% elseif customfield.type == 4 %}
                 {# Filler value for when select[multiple] is submitted with no values, do not delete! #}
                 <input type="hidden" name="customfield[{{ customfield.id }}][]" value="0" />
                 {{ form_select('customfield[' ~ customfield.id ~ '][]', customfield.options,
                     customfield.value,
-                    {'multiple': 'multiple', 'disabled': (customfield.value is not empty and customfield.locked ? 'disabled' : null)}) }}
+                    {'multiple': 'multiple', 'disabled': (isLocked ? 'disabled' : null)}) }}
 
             {% elseif customfield.type == 5 %}
                 {{ form_select('customfield[' ~ customfield.id ~ ']', {'': Lang.get('customfield.please_select')} + customfield.options,
-                    customfield.value, (customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {})) }}
+                    customfield.value, (isLocked ? {'disabled': 'disabled'} : {})) }}
 
             {% elseif customfield.type == 6 %}
-                {% if operator|default is not empty %}
+                {% if operator|default is not empty and form_is_readonly() %}
+                    {{ customfield.value is not empty ? '••••••••' : Lang.get('general.na') }}
+                {% elseif operator|default is not empty %}
                     <input type="password" name="customfield[{{customfield.id}}]"
                             autocomplete="new-password"
+                            {% if isLocked %}disabled="disabled"{% endif %}
                             value="{% if customfield.value is not empty %}{{ customfield.value }}{% endif %}" />
                 {% else %}
                     {{ form_password('customfield[' ~ customfield.id ~ ']',
-                        (customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {})|merge({'autocomplete': 'new-password'}))
+                        (isLocked ? {'disabled': 'disabled'} : {})|merge({'autocomplete': 'new-password'}))
                     }}
                     {% if operator|default is empty %}
                         <div class="sp-description">({{ Lang.get('general.only_enter_to_change') }})</div>
@@ -89,7 +109,7 @@
                     <label>
                         {{ form_radio('customfield[' ~ customfield.id ~ ']', key,
                             customfield.value == key ? true : false,
-                            customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {}) }} {{ option }}
+                            isLocked ? {'disabled': 'disabled'} : {}) }} {{ option }}
                     </label>
                     {% if not loop.last %}
                         <br />
@@ -99,11 +119,11 @@
 
             {% elseif customfield.type == 8 %}
                 {{ form_text('customfield[' ~ customfield.id ~ ']', customfield.value,
-                    customfield.value is not empty and customfield.locked ? {'disabled': 'disabled'} : {}) }}
+                    isLocked ? {'disabled': 'disabled'} : {}) }}
 
             {% elseif customfield.type == 9 %}
                 {{ form_editor('customfield[' ~ customfield.id ~ ']', customfield.value,
-                    customfield.value is not empty and customfield.locked ? {'disabled': 'disabled', 'rows': 1} : {'rows': 1}) }}
+                    isLocked ? {'disabled': 'disabled', 'rows': 1} : {'rows': 1}) }}
 
             {% elseif customfield.type == 10 %}
                 <div class="sp:table">
@@ -120,7 +140,7 @@
                                 <div class="sp:table-cell sp:px-2 sp:text-center">
                                     {{ form_radio('customfield[' ~ customfield.id ~ '][' ~ key ~ ']', i,
                                         customfield.value is not empty and array_key_exists(key, customfield.value) and customfield.value[key] == i ? true : false,
-                                        customfield.value is not empty and customfield.locked ? {'class': 'sp:m-0', 'disabled': 'disabled'} : {'class': 'sp:m-0'}) }}
+                                        isLocked ? {'class': 'sp:m-0', 'disabled': 'disabled'} : {'class': 'sp:m-0'}) }}
                                 </div>
                             {% endfor %}
                         </div>

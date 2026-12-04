@@ -22,8 +22,8 @@
     <div class="sp-messages-container sp:-mx-6 sp:border-y sp:border-tertiary">
         {% for message in conversation.messages %}
             <div class="sp-message sp-message-{{ message.id }} sp:flex">
-                <div class="sp-message-avatar sp:flex-none sp:hidden sp:w-8 sp:pt-1.5 sp:me-3 sp:z-10 sp:md:block sp:xl:w-12 sp:xl:pt-2 sp:xl:-ms-2">
-                    <img src="{{ message.user.avatar_url }}" class="sp-avatar sp:max-w-8 sp:xl:max-w-12" loading="lazy" />
+                <div class="sp-message-avatar sp:flex-none sp:hidden sp:w-8 sp:pt-1.5 sp:me-3 sp:z-10 sp:@md:block sp:@xl:w-12 sp:@xl:pt-2 sp:@xl:-ms-2">
+                    <img src="{{ message.user.avatar_url }}" class="sp-avatar sp:max-w-8 sp:@xl:max-w-12" loading="lazy" />
                 </div>
                 <div class="sp-message-content sp:grow">
                     <div class="sp-message-header">
@@ -36,7 +36,7 @@
                             </span>
                         {% endif %}
 
-                        <div class="sp-name sp:font-bold sp:xl:text-lg {% if message.user_id == auth_user().id %}sp:text-red-700 sp:dark:text-red-300{% else %}sp:text-green-700 sp:dark:text-green-300{% endif %}">
+                        <div class="sp-name sp:font-bold sp:@xl:text-lg {% if message.user_id == auth_user().id %}sp:text-red-700 sp:dark:text-red-300{% else %}sp:text-green-700 sp:dark:text-green-300{% endif %}">
                             {{ message.user.formatted_name }}
                         </div>
                         <div class="sp-description">{{ timeago(message.created_at) }}</div>
@@ -55,8 +55,6 @@
     <h2>{{ Lang.get('general.reply') }}</h2>
 
     {{ form_open({'method': 'PUT', 'route': ['core.operator.message.update', conversation.id], 'class': 'validate'}) }}
-        {{ form_hidden('conversation_id', conversation.id) }}
-
         <div class="sp-form-row">
             <div class="sp-input-container">
                 {{ form_editor('message') }}
@@ -80,7 +78,7 @@
 
     <script>
         $(document).ready(function() {
-            $('textarea').editor();
+            $('textarea').editor($.fn.editor.withImages());
 
             // Open links (not anchors) in a new window/tab. Needs rel="noopener" due to
             // https://www.jitbit.com/alexblog/256-targetblank---the-most-underestimated-vulnerability-ever/
@@ -98,7 +96,7 @@
 
                 // Show the alert
                 (new deleteAlert(params))
-                    .fireDefault('{{ Lang.choice('general.message', 1) }}')
+                    .fireDefault('{{ Lang.choice('general.message', 1)|e('js') }}')
                     .then(function (result) {
                         if (result.value) {
                             $('.sp-alert-success').show(500).delay(5000).hide(500);

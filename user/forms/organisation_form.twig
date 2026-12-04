@@ -2,7 +2,11 @@
 
 {% block title %}
     {% if record|default is not empty and record.exists %}
-        {{ record.name }} - {{ Lang.get('user.profile') }}
+        {% if auth_user().hasPermission('update.organisation') %}
+            {{ record.name }} - {{ Lang.get('general.edit_item', {'item': Lang.choice('user.organisation', 1)}) }}
+        {% else %}
+            {{ record.name }} - {{ Lang.get('user.profile') }}
+        {% endif %}
     {% else %}
         {{ Lang.get('general.add_item', {'item': Lang.choice('user.organisation', 1)}) }}
     {% endif %}
@@ -10,11 +14,11 @@
 
 {% block precontent %}
 
-    {% if record.exists and (auth_user().hasPermission('update.organisation') or auth_user().hasPermission('delete.organisation')) %}
+    {% if record.exists and (auth_user().hasPermission('update.organisation_merge') or auth_user().hasPermission('delete.organisation')) %}
         <div class="sp-quick-actions">
             <ul>
                 <li class="sp-action-group">
-                    {% if auth_user().hasPermission('update.organisation') %}
+                    {% if auth_user().hasPermission('update.organisation_merge') %}
                         <button class="sp-action merge-organisation">
                             <i class="fa-solid fa-code-merge"></i>&nbsp; {{ Lang.get('general.merge') }}
                         </button>
@@ -42,7 +46,7 @@
     {% if record|default is not empty and record.exists %}
         {% include 'operator.' ~ template ~ '.user.forms.organisation_tabs' %}
 
-        {{ form_model(record, {'route': [ 'user.operator.organisation.update', record.id], 'method': 'PUT', 'class': 'validate'}) }}
+        {{ form_model(record, {'route': [ 'user.operator.organisation.update', record.id], 'method': 'PUT', 'class': 'validate', 'readonly': not auth_user().hasPermission('update.organisation')}) }}
     {% else %}
         {{ form_open({'route': 'user.operator.organisation.store', 'class': 'validate'}) }}
     {% endif %}
@@ -117,14 +121,18 @@
             <div class="sp-form-row sp-form-full">
                 {{ form_label('domain', Lang.choice('general.domain', 2)) }}
                 <div class="sp-input-container">
-                    <select name="domain[]" multiple="multiple">
-                        {% for domain in record.domains %}
-                            <option selected="selected" data-data='{{ domain|json_encode(constant('JSON_FORCE_OBJECT')) }}' value='{{ domain.domain }}'>
-                                {{ domain.domain }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <div class="sp-description">{{ Lang.get('user.organisation_domain_desc') }}</div>
+                    {% if form_is_readonly() %}
+                        {{ record.domains is not empty ? record.domains.pluck('domain').join(', ') : Lang.get('general.na') }}
+                    {% else %}
+                        <select name="domain[]" multiple="multiple">
+                            {% for domain in record.domains %}
+                                <option selected="selected" data-data='{{ domain|json_encode(constant('JSON_FORCE_OBJECT')) }}' value='{{ domain.domain }}'>
+                                    {{ domain.domain }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="sp-description">{{ Lang.get('user.organisation_domain_desc') }}</div>
+                    {% endif %}
                 </div>
             </div>
 
@@ -140,9 +148,11 @@
             </div>
         {% endif %}
 
-        <div class="sp-form-button sp-fixed-bottom">
-            {{ form_submit(Lang.choice('general.submit', 1)) }}
-        </div>
+        {% if not form_is_readonly() %}
+            <div class="sp-form-button sp-fixed-bottom">
+                {{ form_submit(Lang.choice('general.submit', 1)) }}
+            </div>
+        {% endif %}
 
     {{ form_close() }}
 
@@ -169,7 +179,7 @@
             // Only applies when creating an organisation as the brand can be changed
             {% if not record.exists %}
                 // Brand and custom fields membership assignment
-                var brandCustomFields = JSON.parse('{{ brandCustomFields|raw }}');
+                var brandCustomFields = JSON.parse('{{ brandCustomFields|e('js') }}');
 
                 // Change the custom fields to show when the brand is changed
                 $(':input[name="brand_id"]').on('change', function() {
@@ -224,7 +234,7 @@
                     var showAlert = function () {
                         var name = '{{ record.name|e('js') }}';
                         return (new deleteAlert({}))
-                            .fireDefault('{{ Lang.choice('user.organisation', 1) }}', name, {});
+                            .fireDefault('{{ Lang.choice('user.organisation', 1)|e('js') }}', name, {});
                     };
 
                     showAlert().then(function (result) {
@@ -250,11 +260,11 @@
                     const ownerEmail = $('<div/>').text('{{ record.owner.email|e('js') }}').html();
                     let ownerName = $('<div/>').text('{{ record.owner.formatted_name|e('js') }}').html();
                     if (ownerName.trim().length === 0) {
-                        ownerName = '{{ Lang.get('general.none') }}'
+                        ownerName = '{{ Lang.get('general.none')|e('js') }}'
                     }
 
                     Swal.fire({
-                        title: '{{ Lang.get('user.merge_organisations') }}',
+                        title: '{{ Lang.get('user.merge_organisations')|e('js') }}',
                         html: '<div>'
                             + '<div class="sp-alert sp-alert-warning sp:text-start">'
                             + '<i class="fa-solid fa-exclamation-triangle" aria-hidden="true"></i> &nbsp;'
@@ -270,7 +280,7 @@
                             + '<label>{{ Lang.get('user.merge_organisation_into') }}</label>'
                             + '<select id="swal2-merge-select"><option></option></select>'
                             + '</div>',
-                        confirmButtonText: '{{ Lang.get('general.merge') }}',
+                        confirmButtonText: '{{ Lang.get('general.merge')|e('js') }}',
                         showCancelButton: true,
                         didOpen: function () {
                             $(Swal.getHtmlContainer().querySelector('#swal2-merge-select')).selectize({
@@ -278,14 +288,14 @@
                                 labelField: 'name',
                                 searchField: ['name'],
                                 create: false,
-                                placeholder: '{{ Lang.get('user.search_for_organisation') }}',
+                                placeholder: '{{ Lang.get('user.search_for_organisation')|e('js') }}',
                                 render: {
                                     item: function (item, escape) {
                                         return '<div class="item">' +
                                             escape(item.name) +
                                             '<br /><span class="sp-description">{{ Lang.get('user.owner') }}: ' +
                                             (item.owner ?
-                                                escape(item.owner.formatted_name + (item.owner.email ? ' <' + item.owner.email + '>' : '') || '') : '{{ Lang.get('general.none') }}') +
+                                                escape(item.owner.formatted_name + (item.owner.email ? ' <' + item.owner.email + '>' : '') || '') : '{{ Lang.get('general.none')|e('js') }}') +
                                             '</span></div>';
                                     },
                                     option: function (item, escape) {
@@ -293,7 +303,7 @@
                                             escape(item.name) +
                                             '<br /><span class="sp-description">{{ Lang.get('user.owner') }}: ' +
                                             (item.owner ?
-                                                escape(item.owner.formatted_name + (item.owner.email ? ' <' + item.owner.email + '>' : '') || '') : '{{ Lang.get('general.none') }}') +
+                                                escape(item.owner.formatted_name + (item.owner.email ? ' <' + item.owner.email + '>' : '') || '') : '{{ Lang.get('general.none')|e('js') }}') +
                                             '</span></div>';
                                     }
                                 },

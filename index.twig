@@ -145,7 +145,7 @@
                         </li>
                     {% endif %}
                     {% if isModuleEnabled('Selfservice')
-                        and auth_user().hasPermission('view.comment|view.selfservicetag|view.selfservicetypes|view.article|view.category')
+                        and auth_user().hasPermission('view.comment|view.selfservicetag|view.selfservicetype|view.article|view.category')
                     %}
                         <li class="sp:block sp:lg:inline-block" aria-haspopup="true">
                             <a class="sp-nav-item">
@@ -555,10 +555,8 @@
 
     {% set sidebarContent = block('sidebar') ?? '' %}
     {% if sidebarContent|trim is not empty %}
-        {% set navSidebarCookie = app.request.cookies.get('navigation-sidebar') %}
         <div id="navigation-sidebar"
-             class="sp-sidebar sp:flex-none sp:w-11 sp:bg-secondary sp:border-e sp:border-tertiary sp:z-10001 sp:print:hidden
-                    {{ navSidebarCookie is same as('sp-sidebar-closed') ? 'sp-sidebar-closed' : 'sp:lg:w-72' }}">
+             class="sp-sidebar sp:flex-none sp:w-11 sp:bg-secondary sp:border-e sp:border-tertiary sp:z-10001 sp:print:hidden sp:lg:w-72">
             <div class="sp-sidebar-inner sp:h-full">
                 {{ View.fireHook('operator.navigation_sidebar_start') }}
 
@@ -568,11 +566,24 @@
             </div>
 
             <div class="sp-toggle-sidebar sp:fixed sp:bottom-0 sp:-start-4 sp:px-1.5 sp:py-2 sp:ms-11 sp:mb-4 sp:rounded-full
-                        sp:shadow-md sp:text-secondary sp:leading-none sp:cursor-pointer sp:z-10001 sp:hover:text-primary
-                        {{ navSidebarCookie is same as('sp-sidebar-closed') ? '' : 'sp:lg:ms-72' }}">
+                        sp:shadow-md sp:text-secondary sp:leading-none sp:cursor-pointer sp:z-10001 sp:hover:text-primary sp:lg:ms-72">
                 <i class="fa-solid sp-chevron"></i>
             </div>
         </div>
+        <script>
+            (function () {
+                try {
+                    if (localStorage.getItem('sp-navigation-sidebar') !== 'sp-sidebar-closed') return;
+                } catch (e) {
+                    return;
+                }
+
+                var sidebar = document.getElementById('navigation-sidebar');
+                sidebar.classList.remove('sp:lg:w-72');
+                sidebar.classList.add('sp-sidebar-closed');
+                sidebar.querySelector('.sp-toggle-sidebar').classList.remove('sp:lg:ms-72');
+            })();
+        </script>
     {% endif %}
 
     <div id="content" class="sp-content sp:grow sp:relative sp:bg-primary sp:overflow-y-auto sp:print:overflow-x-hidden">
@@ -603,10 +614,17 @@
                     <i class="fa-solid fa-times sp-alert-close" title="{{ Lang.get('general.close') }}"></i>
                     {{ Session.get('success') }}
                 </div>
-            {% elseif (Session.has('error') or Session.has('email_error')) %}
+            {% endif %}
+            {% if (Session.has('error')) %}
                 <div class="sp-alert sp-alert-sticky sp-alert-error">
                     <i class="fa-solid fa-times sp-alert-close" title="{{ Lang.get('general.close') }}"></i>
-                    {{ Purifier.clean(implode('<br /><br />', array_filter([ Session.get('error'), Session.get('email_error')|e ])) )|raw }}
+                    {{ Session.get('error') }}
+                </div>
+            {% endif %}
+            {% if (Session.has('error_html')) %}
+                <div class="sp-alert sp-alert-sticky sp-alert-error">
+                    <i class="fa-solid fa-times sp-alert-close" title="{{ Lang.get('general.close') }}"></i>
+                    {{ Session.get('error_html')|raw }}
                 </div>
             {% endif %}
 
@@ -636,7 +654,7 @@
                                 </div>
                                 <div class="sp:flex-none sp:mt-0.5 sp:print:hidden">
                                     <a href="{{ docsLink }}" target="_blank"
-                                       class="sp:block sp:mt-0.5 sp:ms-3 sp:text-xl sp:text-tertiary sp:hover:text-secondary sp:sm:mt-2">
+                                       class="sp:block sp:mt-0.5 sp:ms-3 sp:text-xl sp:text-tertiary sp:hover:text-secondary sp:@sm:mt-2">
                                         <i class="fa-solid fa-question-circle"></i>
                                     </a>
                                 </div>
@@ -664,7 +682,8 @@
         </div>
     </div>
 
-    {% set contextPanelContent = (block('context_sidebar') ?? '') ~ View.fireHook('operator.context_panel') %}
+    {% set pageContextPanels = block('context_sidebar') ?? '' %}
+    {% set contextPanelContent = pageContextPanels ~ View.fireHook('operator.context_panel') %}
     {% if contextPanelContent is not empty %}
         <div id="context-sidebar" class="sp-sidebar sp:flex-none sp:flex sp:max-w-full sp:print:hidden">
             <div class="sp-context-sidebar-content sp-sidebar-inner sp:hidden sp:shrink sp:bg-primary sp:border-s sp:border-tertiary sp:overflow-y-auto">

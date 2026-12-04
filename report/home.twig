@@ -12,6 +12,12 @@
 
     <hr />
 
+    {% if reports is empty %}
+        <p class="sp-description">
+            {{ Lang.get('report.no_reports_found') }}
+        </p>
+    {% endif %}
+
     {% for report in reports %}
         <div class="sp:mt-6 sp:mb-3 sp:flex sp:items-center sp:gap-x-3">
             <div class="sp:flex-none">
@@ -22,7 +28,7 @@
 
         <div class="sp:flex sp:flex-wrap sp:-m-1.5">
             {% for dashboard in report.dashboards %}
-                <div class="sp:w-full sp:p-1.5 sp:sm:w-1/2 sp:lg:w-1/3">
+                <div class="sp:w-full sp:p-1.5 sp:@sm:w-1/2 sp:@lg:w-1/3">
                     <a class="sp:block sp:h-full sp:p-4 sp:border sp:border-tertiary sp:rounded sp:hover:shadow" href="{{ route('report.operator.dashboard', {'name': dashboard.uriKey()}) }}">
                         <h4 class="sp:mt-0">{{ dashboard.name() }}</h4>
                         <div class="sp-description">{{ dashboard.description() }}</div>

@@ -56,21 +56,21 @@
                 {{ form_label('type', Lang.get('general.type')) }}
                 <div class="sp-input-container">
                     <label>
-                        <input type="radio" name="type" value="0" {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type == 0) %}checked="checked"{% endif %} />
+                        <input type="radio" name="type" value="0" {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type.value == 0) %}checked="checked"{% endif %} />
                         {{ Lang.get('general.manual') }}
                     </label> &nbsp;
                     <label>
-                        <input type="radio" name="type" value="2" {% if (Request.old('type') is not null and Request.old('type') == 2) or (Request.old('type') is null and record.type == 2) %}checked="checked"{% endif %} />
+                        <input type="radio" name="type" value="2" {% if (Request.old('type') is not null and Request.old('type') == 2) or (Request.old('type') is null and record.type.value == 2) %}checked="checked"{% endif %} />
                         {{ Lang.get('general.automatic') }}
                     </label> &nbsp;
                     <label>
-                        <input type="radio" name="type" value="1" {% if (Request.old('type') is not null and Request.old('type') == 1) or (Request.old('type') is null and record.type == 1) %}checked="checked"{% endif %} />
+                        <input type="radio" name="type" value="1" {% if (Request.old('type') is not null and Request.old('type') == 1) or (Request.old('type') is null and record.type.value == 1) %}checked="checked"{% endif %} />
                         {{ Lang.get('general.hook') }}
                     </label>
                 </div>
             </div>
 
-            <div class="macro-visibility {% if (Request.old('type') is not null and Request.old('type') != 0) or (Request.old('type') is null and record.type != 0) %}sp:hidden{% endif %}">
+            <div class="macro-visibility {% if (Request.old('type') is not null and Request.old('type') != 0) or (Request.old('type') is null and record.type.value != 0) %}sp:hidden{% endif %}">
                 <div class="sp-form-row">
                     {{ form_label('public', Lang.get('general.public')) }}
                     <div class="sp-input-container">
@@ -89,15 +89,7 @@
                 </div>
             </div>
 
-            <div class="sp-form-row macro-limit {% if (Request.old('type') is not null and Request.old('type') != 2) or (Request.old('type') is null and record.type != 2) %}sp:hidden{% endif %}">
-                {{ form_label('run_at_most', Lang.get('ticket.macro_run_at_most')) }}
-                <div class="sp-input-container">
-                    {{ form_number('run_at_most', null, {'class': 'sp:w-24', 'min': 1}) }} &nbsp;{{ Lang.get('ticket.macro_run_times') }}
-                    <div class="sp-description">{{ Lang.get('ticket.macro_run_at_most_desc') }}</div>
-                </div>
-            </div>
-
-            <div class="sp-form-row sp-form-full macro-events {% if (Request.old('type') is not null and Request.old('type') != 1) or (Request.old('type') is null and record.type != 1) %}sp:hidden{% endif %}">
+            <div class="sp-form-row sp-form-full macro-events {% if (Request.old('type') is not null and Request.old('type') != 1) or (Request.old('type') is null and record.type.value != 1) %}sp:hidden{% endif %}">
                 {{ form_label('events', Lang.choice('general.event', 2)) }}
                 <div class="sp-input-container">
                     {{ form_select('events[]', events, record.events.pluck('event_id').all(), {'multiple': 'multiple'}) }}
@@ -105,15 +97,35 @@
                 </div>
             </div>
 
-            <div class="sp-form-row sp-form-full macro-schedules {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type == 0) %}sp:hidden{% endif %}">
-                {{ form_label('schedules', Lang.choice('ticket.schedule', 2)) }}
+            {% set scheduleMode = Request.old('schedule_mode', record.schedule_mode.value|default(0)) %}
+            <div class="sp-form-row macro-schedule-mode {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type.value == 0) %}sp:hidden{% endif %}">
+                {{ form_label('schedule_mode', Lang.get('ticket.macro_schedule_mode')) }}
                 <div class="sp-input-container">
-                    {{ form_select('schedules[]', schedules, record.schedules.pluck('id').all(), {'multiple': 'multiple'}) }}
-                    <div class="sp-description">{{ Lang.get('ticket.macro_schedules_desc') }}</div>
+                    {{ form_select('schedule_mode', scheduleModes, scheduleMode) }}
+                    <div class="sp-description">
+                        <span data-schedule-mode="0" {% if scheduleMode != 0 %}class="sp:hidden"{% endif %}>{{ Lang.get('ticket.macro_schedule_mode_always_desc') }}</span>
+                        <span data-schedule-mode="1" {% if scheduleMode != 1 %}class="sp:hidden"{% endif %}>{{ Lang.get('ticket.macro_schedule_mode_during_desc') }}</span>
+                        <span data-schedule-mode="2" {% if scheduleMode != 2 %}class="sp:hidden"{% endif %}>{{ Lang.get('ticket.macro_schedule_mode_outside_desc') }}</span>
+                    </div>
                 </div>
             </div>
 
-            <div class="sp-form-row macro-run-as {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type == 0) %}sp:hidden{% endif %}">
+            <div class="sp-form-row sp-form-full macro-schedules {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type.value == 0) or scheduleMode == 0 %}sp:hidden{% endif %}">
+                {{ form_label('schedules', Lang.choice('ticket.schedule', 2)) }}
+                <div class="sp-input-container">
+                    {{ form_select('schedules[]', schedules, record.schedules.pluck('id').all(), {'multiple': 'multiple'}) }}
+                </div>
+            </div>
+
+            <div class="sp-form-row macro-limit {% if (Request.old('type') is not null and Request.old('type') != 2) or (Request.old('type') is null and record.type.value != 2) %}sp:hidden{% endif %}">
+                {{ form_label('run_at_most', Lang.get('ticket.macro_run_at_most')) }}
+                <div class="sp-input-container">
+                    {{ form_number('run_at_most', null, {'class': 'sp:w-24', 'min': 1}) }} &nbsp;{{ Lang.get('ticket.macro_run_times') }}
+                    <div class="sp-description">{{ Lang.get('ticket.macro_run_at_most_desc') }}</div>
+                </div>
+            </div>
+
+            <div class="sp-form-row macro-run-as {% if (Request.old('type') is not null and Request.old('type') == 0) or (Request.old('type') is null and record.type.value == 0) %}sp:hidden{% endif %}">
                 {{ form_label('run_as', Lang.get('ticket.run_as_operator')) }}
                 <div class="sp-input-container">
                     {{ form_select('run_as', runAsOperators) }}
@@ -237,38 +249,63 @@
 
             var $selectSchedules = $('select[name="schedules[]"]').selectize(selectizeConfig)[0].selectize;
 
+            // Schedules are only needed when the macro is restricted to run during or outside of them.
+            var $selectScheduleMode = $('select[name="schedule_mode"]').selectize({
+                onChange: toggleSchedules
+            })[0].selectize;
+
+            function toggleSchedules() {
+                var mode = $selectScheduleMode.getValue(),
+                    restricted = $selectScheduleMode.isDisabled === false && mode != 0;
+
+                // Swap the description to match the selected mode.
+                $('.macro-schedule-mode [data-schedule-mode]').each(function () {
+                    $(this).toggleClass('sp:hidden', $(this).data('schedule-mode') != mode);
+                });
+
+                $('.macro-schedules').toggleClass('sp:hidden', ! restricted);
+                if (restricted) {
+                    $selectSchedules.enable();
+                } else {
+                    $selectSchedules.clear();
+                    $selectSchedules.disable();
+                }
+            }
+
             // Toggle type, handle the various options.
             $('input[name="type"]').on('click', function() {
                 if ($(this).is(':checked')) {
                     if ($(this).val() == 0) {
                         $('.macro-visibility').removeClass('sp:hidden');
-                        $('.macro-limit, .macro-events, .macro-schedules, .macro-run-as').addClass('sp:hidden');
+                        $('.macro-limit, .macro-events, .macro-schedule-mode, .macro-run-as').addClass('sp:hidden');
                         $inputPublic.prop('disabled', false);
                         $selectGroups.enable();
                         $selectEvents.clear();
                         $selectEvents.disable();
                         $inputLimit.prop('disabled', true);
-                        $selectSchedules.clear();
-                        $selectSchedules.disable();
+                        $selectScheduleMode.disable();
+                        toggleSchedules();
                     } else if ($(this).val() == 1) {
                         $('.macro-visibility, .macro-limit').addClass('sp:hidden');
-                        $('.macro-events, .macro-schedules, .macro-run-as').removeClass('sp:hidden');
+                        $('.macro-events, .macro-schedule-mode, .macro-run-as').removeClass('sp:hidden');
                         $inputPublic.prop('disabled', true);
                         $selectGroups.clear();
                         $selectGroups.disable();
                         $inputLimit.prop('disabled', true);
                         $selectEvents.enable();
-                        $selectSchedules.enable();
+                        $selectScheduleMode.enable();
+                        toggleSchedules();
                     } else if ($(this).val() == 2) {
                         $('.macro-visibility, .macro-events').addClass('sp:hidden');
-                        $('.macro-limit, .macro-schedules, .macro-run-as').removeClass('sp:hidden');
+                        $('.macro-limit, .macro-schedule-mode, .macro-run-as').removeClass('sp:hidden');
                         $inputPublic.prop('disabled', true);
                         $selectGroups.clear();
                         $selectGroups.disable();
                         $inputLimit.prop('disabled', false);
                         $selectEvents.clear();
                         $selectEvents.disable();
-                        $selectSchedules.enable();
+                        $selectScheduleMode.enable();
+                        toggleSchedules();
                     }
                 }
             });

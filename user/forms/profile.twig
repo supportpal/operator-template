@@ -42,7 +42,7 @@
     <div class="sp-form-row">
         {{ form_label('email', Lang.get('general.email')) }}
         <div class="sp-input-container">
-            {% set emailAttributes = {size: 45} %}
+            {% set emailAttributes = {} %}
             {% if auth_check() and record.id == auth_user().id and auth_user().loggedInViaSSO() %}
                 {% set emailAttributes = emailAttributes|merge({'readonly': 'readonly'}) %}
             {% endif %}
@@ -63,10 +63,12 @@
                             <strong class="sp:text-orange-600">{{ Lang.get('user.unverified') }}</strong> - {{ Lang.get('user.unverified_email_desc') }}
                         </div>
 
+                        {% if not form_is_readonly() %}
                         <div class="sp:mb-3 sp-button-group">
                             {{ form_button('<i class="fa-solid fa-paper-plane"></i>&nbsp; ' ~ Lang.get('user.send_verification_email'), { 'class': 'sp-verification-email' }) }}<!--
                             -->{{ form_button('<i class="fa-solid fa-check-square"></i>&nbsp; ' ~ Lang.get('user.mark_as_verified'), { 'class': 'mark-verified' }) }}
                         </div>
+                        {% endif %}
                     {% endif %}
                 {% endif %}
 
@@ -92,7 +94,7 @@
         </div>
     {% endif %}
 
-    {% if (not record.exists or record.password is empty) and managing|default is not empty and managing %}
+    {% if (not record.exists or record.password is empty) and managing|default is not empty and managing and not form_is_readonly() %}
         <div class="sp-form-row sp-send-email-field">
             <label></label>
             <div class="sp-input-container">
@@ -107,7 +109,7 @@
         </div>
     {% endif %}
 
-    {% if showPassword is not defined or showPassword %}
+    {% if (showPassword is not defined or showPassword) and not form_is_readonly() %}
         <div class="sp-form-row password-field" {% if (not record.exists or record.password is empty) %}style="display: none"{% endif %}>
             {{ form_label('password', Lang.get('general.password')) }}
             <div class="sp-input-container">
@@ -126,7 +128,7 @@
         </div>
     {% endif %}
 
-    {% if record.exists and ((operator is defined and operator) or record.email_verified) and record.password is not empty and managing|default is not empty and managing %}
+    {% if record.exists and ((operator is defined and operator) or record.email_verified) and record.password is not empty and managing|default is not empty and managing and not form_is_readonly() %}
         <div class="sp-form-row">
             <label></label>
             <div class="sp-input-container">
@@ -170,6 +172,10 @@
 
             {% for number in record.phonenumbers %}
                 {% include 'operator.' ~ template ~ '.user.forms.phone_number' %}
+            {% else %}
+                {% if form_is_readonly() %}
+                    {{ Lang.get('general.na') }}
+                {% endif %}
             {% endfor %}
 
             {{ form_button(Lang.get('general.add'), {'class': 'sp-add-number'}) }}
@@ -220,6 +226,7 @@
             {{ form_label('avatar', Lang.get('user.avatar')) }}
             <div class="sp-input-container">
                 <img class="sp-avatar" src="{{ record.avatar_url }}" />
+                {% if not form_is_readonly() %}
                 <div class="{% if record.getRawOriginal('avatar') is not null %}sp-button-group{% endif %} sp:mt-3">
                     <label class="sp-button">
                         <input type="file" name="avatar" class="sp:hidden" data-url="{{ route('user.operator.avatar.upload', {id: record.id}) }}" />
@@ -230,6 +237,7 @@
                         {{ Lang.get('general.remove') }}
                     </button>
                 </div>
+                {% endif %}
             </div>
         </div>
     {% endif %}

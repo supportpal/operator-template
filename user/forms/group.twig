@@ -68,7 +68,6 @@
                 </div>
             </div>
 
-            {{ form_hidden('administrator', operator|default is not empty and operator ? 1 : 0) }}
             {% if operator|default is not empty and operator %}
                 <div class="sp-form-row sp-form-full">
                     {{ form_label('roles', Lang.choice('user.role', 2)) }}
@@ -134,8 +133,8 @@
     <script>
         deleteAlert.translationKeys.title = 'user.remove_from';
         deleteAlert.translationKeys.warning = 'user.remove_from_warn';
-        deleteAlert.translationKeys.confirmButton = '{{ Lang.get('general.yes') }}';
-        deleteAlert.translationKeys.cancelButton = '{{ Lang.get('general.no') }}';
+        deleteAlert.translationKeys.confirmButton = '{{ Lang.get('general.yes')|e('js') }}';
+        deleteAlert.translationKeys.cancelButton = '{{ Lang.get('general.no')|e('js') }}';
     </script>
 
     <!-- Translatable.js dependencies: Selectize -->
@@ -270,7 +269,7 @@
                 $('.add-user').on('click', function() {
                     // Update group membership
                     $.ajax({
-                        url: laroute.route("user.operator.usergroup.members.update", { id: {{ record.id }} }),
+                        url: laroute.route("user.operator.{{ operator|default is not empty and operator ? 'operatorgroup' : 'usergroup' }}.members.update", { id: {{ record.id }} }),
                         type: 'PUT',
                         data: { "user": $('select[name="add-user"]').val() }
                     }).done(function(response) {

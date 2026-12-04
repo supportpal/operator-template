@@ -119,7 +119,7 @@
                                 Swal.clickConfirm();
                             },
                             preConfirm: function () {
-                                return $.post(laroute.route('core.operator.saveOrder', {section: 'department'}), {order: newOrder})
+                                return $.post(laroute.route('ticket.operator.department.saveOrder'), {order: newOrder})
                                     .then(function (response) {
                                         if (response.status == 'success') {
                                             return response;

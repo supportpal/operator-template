@@ -19,7 +19,7 @@
 
     {{ View.fireHook('operator.body_start') }}
 
-    <div class="sp:wrap-break-word sp:xs:p-6 sp:print:p-0">
+    <div class="sp:@container sp:wrap-break-word sp:xs:p-6 sp:print:p-0">
         {{ View.fireHook('operator.wrapper_start') }}
 
         <!-- Success / failure message box -->
@@ -51,7 +51,7 @@
             <div class="sp-messages-container">
                 {{ View.fireHook('operator.content_inner_start') }}
 
-                {% include 'operator.' ~ template ~ '.ticket.message' with {unread: true, canUpdateTicket: false} %}
+                {% include 'operator.' ~ template ~ '.ticket.message' with {unread: true, canEditMessage: false, canDeleteMessage: false, canSplitMessage: false, canPinMessage: false, canQuoteMessage: false, canForwardMessage: false} %}
 
                 {{ View.fireHook('operator.content_inner_end') }}
             </div>

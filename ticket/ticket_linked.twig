@@ -2,7 +2,7 @@
     <div class="sp:grow">
         {{ Lang.get('ticket.linked_tickets') }}
     </div>
-    {% if can_update_ticket(auth_user(), ticket) %}
+    {% if can_action_ticket(auth_user(), ticket, 'create.ticket_link') %}
         <div class="sp:flex-none sp:ms-1">
             <a class="add-link sp-button sp-button-sm">
                 {{ Lang.get('general.add_link') }}
@@ -22,7 +22,7 @@
                             {{ linkedTicket.subject }}
                         </a>
                     </div>
-                    {% if can_update_ticket(auth_user(), ticket) %}
+                    {% if can_action_ticket(auth_user(), ticket, 'delete.ticket_link') %}
                         <div class="sp:flex-none sp:ms-1">
                             <a title="{{ Lang.get('general.unlink') }}" class="unlink sp-button sp-button-sm sp:text-xs"
                                data-route="{{ route('ticket.operator.action.unlink') }}" data-id="{{ linkedTicket.id }}">

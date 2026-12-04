@@ -29,7 +29,7 @@
                     <i class="fa-solid fa-eraser"></i>
                 </div>
 
-                <div class="draft-success sp-description sp:px-1.5 sp:text-xs sp:truncate sp:sm:text-sm
+                <div class="draft-success sp-description sp:px-1.5 sp:text-sm sp:truncate
                             {% if draft|default is empty %}sp:hidden{% endif %}">
                     {% if draft|default is not empty %}
                         {{ Lang.get('ticket.draft_saved', {'time': timeago(draft.updated_at)})|raw }}
@@ -78,7 +78,18 @@
         {# Whether the form's status should keep the ticket status when it's changed elsewhere. #}
         {% set keep_ticket_status = note or forward|default(false) %}
 
-        {% if ticket.user_id == auth_user().id and not note %}
+        {# Setting the status needs permission to update it, and setting the resolved status (closing the ticket) needs
+           permission to close it. The server ignores the status without these, so only offer what's allowed. The
+           resolved status is disabled rather than left out, so the select can still keep in step with the ticket's
+           status if it's resolved, including while the page is open. #}
+        {% set canSetStatus = can_action_ticket(auth_user(), ticket, 'update.ticket_status') %}
+        {% set canClose = can_action_ticket(auth_user(), ticket, 'update.ticket_close') %}
+        {% set resolvedStatusId = Config.get('settings.default_resolved_status') %}
+
+        {% if not canSetStatus %}
+            {% set status_id = ticket.status_id %}
+            {% set keep_ticket_status = true %}
+        {% elseif ticket.user_id == auth_user().id and not note %}
             {# If it's an internal ticket and the ticket owner is replying, use the default reply status from ticket settings #}
             {% set status_id = Config.get('settings.default_reply_status') %}
         {% elseif operator.default_reply_options['to_status'] == 0 or note %}
@@ -90,41 +101,31 @@
             {% set status_id = operator.default_reply_options['to_status'] %}
         {% endif %}
 
-        {% if status_id not in statuses.pluck('id') %}
-            {# If the status is no longer valid, fall back to the ticket's current status #}
+        {% if status_id not in statuses.pluck('id') or (status_id == resolvedStatusId and not canClose) %}
+            {# If the status is no longer valid or allowed, fall back to the ticket's current status #}
             {% set status_id = ticket.status_id %}
         {% endif %}
 
         {% set set_status = statuses.where('id', status_id).first() %}
 
-        {{ form_hidden('to_status', status_id, {'data-keep-ticket-status': keep_ticket_status ? 1 : 0}) }}
-
-        <div class="sp-dropdown-container sp:relative">
-            <div class="sp-action sp:max-w-48 sp:px-3 sp:py-2.5 sp:cursor-pointer sp:leading-none sp:truncate sp:@lg:max-w-64 sp:@xl:max-w-none"
-                 title="{{ Lang.get('ticket.set_status') }}">
-                {{ set_status.icon_without_tooltip|raw }}
-                <span class="sp-status-name sp:ms-2 sp:align-middle sp:hidden sp:@md:inline">{{ set_status.name }}</span>
-            </div>
-            <div class="sp-dropdown sp:bottom-0 sp:end-0 sp:py-1 sp:mb-10">
-                <ul class="sp:text-end sp:md:text-start">
-                    <li class="sp:px-3 sp:py-1.5">
-                        <h4 class="sp:m-0">
-                            {{ Lang.get('ticket.set_status') }}
-                        </h4>
-                    </li>
+        {% if canSetStatus %}
+            <div class="sp:min-w-0" title="{{ Lang.get('ticket.set_status') }}">
+                <select name="to_status" class="sp-to-status" style="display: none"
+                        data-keep-ticket-status="{{ keep_ticket_status ? 1 : 0 }}"
+                        aria-label="{{ Lang.get('ticket.set_status') }}"
+                        placeholder="{{ Lang.get('core.sSearchPlaceholder') }}">
                     {% for status in statuses %}
-                        <li {% if status.id == status_id %}class="sp-selected"{% endif %}>
-                            <a class="sp-to-status" data-id="{{ status.id }}">
-                                {{ status.icon_without_tooltip|raw }}<span class="sp-status-name sp:ms-2 sp:align-middle">{{ status.name }}</span>
-                            </a>
-                        </li>
+                        <option value="{{ status.id }}" data-icon="{{ status.icon_without_tooltip }}"
+                                {% if status.id == status_id %}selected="selected"{% endif %}
+                                {% if status.id == resolvedStatusId and not canClose %}disabled="disabled"{% endif %}>{{ status.name }}</option>
                     {% endfor %}
-                </ul>
+                </select>
             </div>
-        </div>
+        {% endif %}
 
-        <label class="sp:cursor-pointer sp:hover:text-secondary">
-            <span class="sp:hidden">{{ form_check('back_to_grid', 1, note ? null : operator.default_reply_options['back_to_grid']) }}</span>
+        <label class="sp:cursor-pointer sp:hover:text-secondary sp:has-focus-visible:outline-2 sp:has-focus-visible:outline-primary-200">
+            {# Visually hidden rather than display: none so the checkbox stays in the tab order. #}
+            <span class="sp:sr-only">{{ form_check('back_to_grid', 1, note ? null : operator.default_reply_options['back_to_grid']) }}</span>
             <span class="sp-back-to-grid-go sp:block sp:px-3 sp:py-2 {% if note or not operator.default_reply_options['back_to_grid'] %}sp:hidden{% endif %}"
                   title="{{ Lang.get('ticket.back_to_grid') }}">
                 <i class="fa-solid fa-arrow-left"></i>
@@ -136,12 +137,12 @@
         </label>
 
         <div class="sp-reply-options sp-dropdown-container sp:relative">
-            <span class="sp-action sp-button sp:px-1 sp:rounded-none"
-                  title="{{ forward ? Lang.get('ticket.forward_options') : note ? Lang.get('ticket.note_options') : Lang.get('ticket.reply_options') }}">
+            <button type="button" class="sp-action sp-button sp:px-1 sp:rounded-none sp:shadow-none" aria-expanded="false"
+                    title="{{ forward ? Lang.get('ticket.forward_options') : note ? Lang.get('ticket.note_options') : Lang.get('ticket.reply_options') }}">
                 <i class="fa-solid fa-ellipsis-v"></i>
-            </span>
+            </button>
             <div class="sp-dropdown sp:bottom-0 sp:end-0 sp:py-1 sp:mb-10">
-                <ul class="sp:text-end sp:md:text-start">
+                <ul class="sp:text-end sp:@sm:text-start">
                     <li class="sp:px-3 sp:py-1.5">
                         <h4 class="sp:m-0">
                             {{ forward ? Lang.get('ticket.forward_options') : note ? Lang.get('ticket.note_options') : Lang.get('ticket.reply_options') }}
@@ -176,12 +177,14 @@
                         </li>
                     {% endif %}
 
-                    <li class="sp:px-3 sp:py-1.5">
-                        <label>
-                            {{ form_check('take_ownership', 1, note ? null : operator.default_reply_options['take_ownership']) }}
-                            {{ Lang.get('ticket.take_ownership') }}
-                        </label>
-                    </li>
+                    {% if can_action_ticket(auth_user(), ticket, 'create.ticket_assignment&delete.ticket_assignment') %}
+                        <li class="sp:px-3 sp:py-1.5">
+                            <label>
+                                {{ form_check('take_ownership', 1, note ? null : operator.default_reply_options['take_ownership']) }}
+                                {{ Lang.get('ticket.take_ownership') }}
+                            </label>
+                        </li>
+                    {% endif %}
 
                     {% if ticket.sla_plan_id is not empty and ticket.due_time is not empty %}
                         <li class="sp:px-3 sp:py-1.5">
@@ -197,12 +200,12 @@
     </div>
 
     <div class="sp:flex-none sp:flex sp-reply-button">
-        <button type="submit" class="sp-button-submit sp:rounded-none sp:rounded-ee sp:lg:hidden
+        <button type="submit" class="sp-button-submit sp:rounded-none sp:rounded-ee sp:@md:hidden
                                      {% if note %}sp-button-orange{% elseif forward %}sp-button-purple{% endif %}"
                 title="{{ submit_name }}">
             <i class="fa-solid fa-paper-plane"></i>
         </button>
-        <button type="submit" class="sp-button-submit sp:rounded-none sp:rounded-ee sp:hidden sp:lg:block
+        <button type="submit" class="sp-button-submit sp:rounded-none sp:rounded-ee sp:hidden sp:@md:block
                                      {% if note %}sp-button-orange{% elseif forward %}sp-button-purple{% endif %}">
             <i class="fa-solid fa-paper-plane sp:me-3"></i>{{ submit_name }}
         </button>

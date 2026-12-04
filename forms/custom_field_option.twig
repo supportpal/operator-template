@@ -9,7 +9,7 @@
             {{ form_translatable_text(option, 'value', 'options[' ~ (key is defined ? key : '') ~ '][value]') }}
         </div>
 
-        <div class="sp:block sp:mt-2 sp:xs:inline-block sp:xs:mt-0">
+        <div class="sp:block sp:mt-2 sp:@xs:inline-block sp:@xs:mt-0">
             {{ form_button(Lang.get('general.remove'), {'class': 'remove-option'}) }}
         </div>
     </div>

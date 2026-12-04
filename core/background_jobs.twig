@@ -14,8 +14,8 @@
             <li class="sp-action-group">
                 <button class="sp-action sp-filter-datepicker" data-active="0">
                     <i class="fa-solid fa-calendar"></i>
-                    <span class="sp:hidden sp:xs:inline">
-                        &nbsp;<span class="sp-filter-datepicker-text">{{ Lang.get('general.date') }}</span>
+                    <span class="sp:hidden sp:@xs:inline">
+                        &nbsp;<span class="sp-filter-datepicker-text">{{ Lang.get('general.any_time') }}</span>
                     </span>
                 </button>
             </li>
@@ -62,7 +62,7 @@
                     })
                     .fail(function (jqXHR, textStatus, errorThrown) {
                         Swal.fire({
-                            title: '{{ Lang.get('messages.error')  }}',
+                            title: '{{ Lang.get('messages.error')|e('js') }}',
                             html: message,
                             icon: 'error'
                         });

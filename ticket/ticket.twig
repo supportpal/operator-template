@@ -24,9 +24,9 @@
 {% block precontent %}
     <div class="sp-quick-actions">
         <ul>
-            {% if ticket.trashed() and auth_user().hasPermission('update.ticket|delete.ticket') %}
+            {% if ticket.trashed() and auth_user().hasPermission('update.ticket_restore|delete.ticket') %}
                 <li class="sp-action-group">
-                    {% if auth_user().hasPermission('update.ticket') %}
+                    {% if auth_user().hasPermission('update.ticket_restore') %}
                         <button class="sp-action restore-ticket" title="{{ Lang.get('general.restore') }}">
                             <i class="fa-solid fa-undo"></i>
                         </button>
@@ -46,8 +46,13 @@
                     </button>
                 </li>
             {% else %}
-                {% if can_update_ticket(auth_user(), ticket) %}
+                {% set canReply = can_action_ticket(auth_user(), ticket, 'create.ticket_reply') %}
+                {% set canNote = can_action_ticket(auth_user(), ticket, 'create.ticket_note') %}
+                {% set canForward = can_action_ticket(auth_user(), ticket, 'create.ticket_forward') %}
+
+                {% if canReply or canNote or canForward %}
                     <li class="sp-action-group sp-reply-type">
+                        {% if canReply %}
                         <button class="sp-action sp:inline-flex sp:items-center" data-type="0">
                             <span class="fa-stack sp:me-0.5 sp:text-[0.5rem]">
                                 <i class="fa-solid fa-reply fa-stack-2x"></i>
@@ -58,8 +63,10 @@
                                     <i class="fa-solid fa-circle fa-stack-1x sp:transform sp:translate-x-2 sp:-translate-y-2"></i>
                                 </span>
                             </span>
-                            <span class="sp:hidden sp:md:inline">&nbsp;{{ Lang.get('general.reply') }}</span>
+                            <span class="sp:hidden sp:@sm:inline">&nbsp;{{ Lang.get('general.reply') }}</span>
                         </button>
+                        {% endif %}
+                        {% if canNote %}
                         <button class="sp-action sp:inline-flex sp:items-center" data-type="1">
                             <span class="fa-stack sp:me-0.5 sp:text-[0.5rem]">
                                 <i class="fa-solid fa-sticky-note fa-stack-2x"></i>
@@ -70,8 +77,10 @@
                                     <i class="fa-solid fa-circle fa-stack-1x sp:transform sp:translate-x-2 sp:-translate-y-2"></i>
                                 </span>
                             </span>
-                            <span class="sp:hidden sp:md:inline">&nbsp;{{ Lang.choice('general.note', 1) }}</span>
+                            <span class="sp:hidden sp:@sm:inline">&nbsp;{{ Lang.choice('general.note', 1) }}</span>
                         </button>
+                        {% endif %}
+                        {% if canForward %}
                         <button class="sp-action sp:inline-flex sp:items-center" data-type="2">
                             <span class="fa-stack sp:me-0.5 sp:text-[0.5rem]">
                                 <i class="fa-solid fa-share fa-stack-2x"></i>
@@ -82,18 +91,20 @@
                                     <i class="fa-solid fa-circle fa-stack-1x sp:transform sp:translate-x-2 sp:-translate-y-2"></i>
                                 </span>
                             </span>
-                            <span class="sp:hidden sp:md:inline">&nbsp;{{ Lang.get('ticket.forward') }}</span>
+                            <span class="sp:hidden sp:@sm:inline">&nbsp;{{ Lang.get('ticket.forward') }}</span>
                         </button>
+                        {% endif %}
                     </li>
+                {% endif %}
 
-                    {% if not macros.isEmpty() %}
-                        <li class="sp-action-group sp:xs:relative">
+                {% if not macros.isEmpty() and can_action_ticket(auth_user(), ticket, 'update.ticket_macro') %}
+                        <li class="sp-action-group sp:@xs:relative">
                             <div class="sp-dropdown-container">
                                 <button class="sp-action" title="{{ Lang.choice('ticket.macro', 2) }}">
                                     <i class="fa-solid fa-bolt-lightning"></i>
                                 </button>
                                 <div class="sp-dropdown sp:top-0 sp:start-0 sp:mt-12 sp:ms-1">
-                                    <ul class="sp:text-end sp:xs:text-start">
+                                    <ul class="sp:text-end sp:@xs:text-start">
                                         {% for macro in macros %}
                                             <li>
                                                 <a class="apply-macro" data-macro="{{ macro.id }}" data-description="{{ macro.description }}">
@@ -107,40 +118,54 @@
                         </li>
                     {% endif %}
 
-                    <li class="sp-action-group sp:hidden sp:md:flex">
+                    {% set canTake = can_action_ticket(auth_user(), ticket, 'create.ticket_assignment&delete.ticket_assignment') %}
+                    {% if canTake or can_action_ticket(auth_user(), ticket, 'update.ticket_close') or can_action_ticket(auth_user(), ticket, 'update.ticket_lock') or (not ticket.trashed() and auth_user().hasPermission('delete.ticket_trash')) %}
+                    <li class="sp-action-group sp:hidden sp:@sm:flex">
+                        {% if canTake %}
                         <button class="sp-action take-ticket {% if in_array(auth_user().id, ticket.assigned.pluck('id').all()) and ticket.assigned.count() == 1 %}sp:hidden{% endif %}"
                                 title="{{ Lang.get('ticket.take') }}">
                             <i class="fa-solid fa-hand"></i>
                         </button>
+                        {% endif %}
+                        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_close') %}
                         <button class="sp-action close-ticket sp:pe-6 {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %}"
                                    title="{{ Lang.get('general.close') }}">
                             <i class="fa-solid fa-check"></i>
                         </button>
+                        {% endif %}
+                        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_close') or can_action_ticket(auth_user(), ticket, 'update.ticket_lock') %}
                         <div class="close-ticket-options sp-dropdown-container sp:relative {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %}">
                             <button class="sp-action sp:w-5 sp:px-1 sp:-ms-5 sp:me-1">
                                 <i class="fa-solid fa-chevron-down fa-2xs"></i>
                             </button>
-                            <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1">
-                                <ul class="sp:text-end">
+                            <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1 sp:@xs:start-0">
+                                <ul class="sp:text-end sp:@xs:text-start">
+                                    {% if can_action_ticket(auth_user(), ticket, 'update.ticket_close') %}
                                     <li class="close-ticket {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('general.close') }}</a>
                                     </li>
                                     <li class="close-ticket-without-notification {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('ticket.close_without_notify') }}</a>
                                     </li>
+                                    {% endif %}
+                                    {% if can_action_ticket(auth_user(), ticket, 'update.ticket_lock') %}
                                     <li class="lock-ticket {% if ticket.locked %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('ticket.close_and_lock') }}</a>
                                     </li>
+                                    {% endif %}
                                 </ul>
                             </div>
                         </div>
+                        {% endif %}
                         {% if not ticket.trashed() and auth_user().hasPermission('delete.ticket_trash') %}
                             <button class="sp-action delete-ticket" title="{{ Lang.get('general.move_to_trash') }}">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         {% endif %}
                     </li>
+                    {% endif %}
 
+                {% if can_action_ticket(auth_user(), ticket, 'update.ticket_split') %}
                     <li class="sp-action-group split-ticket-action sp:hidden">
                         {{ form_open({'route': ['ticket.operator.ticket.split', ticket.id]}) }}
                             <button class="sp-action split-ticket-button" title="{{ Lang.get('ticket.split_selected_replies') }}">
@@ -155,43 +180,53 @@
                         <button class="sp-action">
                             <i class="fa-solid fa-ellipsis-v"></i>
                         </button>
-                        <div class="sp-dropdown sp:top-0 {% if can_update_ticket(auth_user(), ticket) %}sp:end-0{% else %}sp:start-0{% endif %} sp:mt-12 sp:me-1">
-                            <ul {% if can_update_ticket(auth_user(), ticket) %}class="sp:text-end"{% endif %}>
-                                {% if can_update_ticket(auth_user(), ticket) %}
-                                    <li class="take-ticket {% if in_array(auth_user().id, ticket.assigned.pluck('id').all()) and ticket.assigned.count() == 1 %}sp:hidden{% endif %} sp:md:hidden">
+                        <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1 sp:@xs:start-0">
+                            <ul class="sp:text-end sp:@xs:text-start">
+                                {% if canTake %}
+                                    <li class="take-ticket {% if in_array(auth_user().id, ticket.assigned.pluck('id').all()) and ticket.assigned.count() == 1 %}sp:hidden{% endif %} sp:@sm:hidden">
                                         <a>{{ Lang.get('ticket.take') }}</a>
                                     </li>
-                                    <li class="close-ticket {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %} sp:md:hidden">
+                                {% endif %}
+                                {% if can_action_ticket(auth_user(), ticket, 'update.ticket_close') %}
+                                    <li class="close-ticket {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %} sp:@sm:hidden">
                                         <a>{{ Lang.get('general.close') }}</a>
                                     </li>
-                                    <li class="close-ticket-without-notification {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %} sp:md:hidden">
+                                    <li class="close-ticket-without-notification {% if ticket.status_id == Config.get('settings.default_resolved_status') %}sp:hidden{% endif %} sp:@sm:hidden">
                                         <a>{{ Lang.get('ticket.close_without_notify') }}</a>
                                     </li>
-                                    <li class="lock-ticket {% if ticket.locked %}sp:hidden{% endif %} {% if ticket.status_id != Config.get('settings.default_resolved_status') %}sp:md:hidden{% endif %}">
+                                {% endif %}
+                                {% if can_action_ticket(auth_user(), ticket, 'update.ticket_lock') %}
+                                    <li class="lock-ticket {% if ticket.locked %}sp:hidden{% endif %} {% if ticket.status_id != Config.get('settings.default_resolved_status') %}sp:@sm:hidden{% endif %}">
                                         <a>{% if ticket.status_id != Config.get('settings.default_resolved_status') %}{{ Lang.get('ticket.close_and_lock') }}{% else %}{{ Lang.get('ticket.lock') }}{% endif %}</a>
                                     </li>
                                     <li class="unlock-ticket {% if not ticket.locked %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('ticket.unlock') }}</a>
                                     </li>
+                                {% endif %}
+                                {% if ticket.brand.enabled and not ticket.trashed() %}
                                     <li class="watch-ticket {% if in_array(auth_user().id, ticket.watching.pluck('id').all()) %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('ticket.watch') }}</a>
                                     </li>
                                     <li class="unwatch-ticket {% if not in_array(auth_user().id, ticket.watching.pluck('id').all()) %}sp:hidden{% endif %}">
                                         <a>{{ Lang.get('ticket.unwatch') }}</a>
                                     </li>
+                                {% endif %}
+                                {% if can_action_ticket(auth_user(), ticket, 'create.ticket_merge') %}
                                     <li class="merge-ticket">
                                         <a>{{ Lang.get('general.merge') }}</a>
                                     </li>
-                                    {% if ticket.merged %}
-                                        <li class="unmerge-ticket">
-                                            <a>{{ Lang.get('ticket.unmerge') }}</a>
-                                        </li>
-                                    {% endif %}
+                                {% endif %}
+                                {% if ticket.merged and can_action_ticket(auth_user(), ticket, 'delete.ticket_merge') %}
+                                    <li class="unmerge-ticket">
+                                        <a>{{ Lang.get('ticket.unmerge') }}</a>
+                                    </li>
                                 {% endif %}
                                 {% if not ticket.trashed() and auth_user().hasPermission('delete.ticket_trash') %}
-                                    <li class="delete-ticket sp:md:hidden">
+                                    <li class="delete-ticket sp:@sm:hidden">
                                         <a>{{ Lang.get('general.move_to_trash') }}</a>
                                     </li>
+                                {% endif %}
+                                {% if not ticket.trashed() and auth_user().hasPermission('delete.ticket_trash&create.spamrule') %}
                                     <li class="block-ticket">
                                         <a>{{ Lang.get('ticket.block_user') }}</a>
                                     </li>
@@ -253,7 +288,7 @@
 {% block pageTitle %}
     <div class="sp:flex sp:items-center">
         <div class="sp:grow">
-            <h1 id="pageTitle" class="sp-ticket-subject sp:leading-none {% if can_update_ticket(auth_user(), ticket) %}sp-can-edit-subject{% endif %}">
+            <h1 id="pageTitle" class="sp-ticket-subject sp:leading-none {% if can_action_ticket(auth_user(), ticket, 'update.ticket_subject') %}sp-can-edit-subject{% endif %}">
                 {% if ticket.subject|trim is not empty %}
                     {{ ticket.subject }}
                 {% else %}
@@ -290,20 +325,22 @@
             <span class="sp-tag sp:bg-green-600 sp:text-white sp:me-2">{{ Lang.get('ticket.merged') }}</span>
         {% endif %}
 
-        {% if ticket.isOpenedOnBehalfOf() %}
-            {{ Lang.get('ticket.on_behalf_of') }}
-            <a href="{{ route('user.operator.user.edit', { 'id': ticket.user.id }) }}" target="_blank">{{ ticket.user.formatted_name }}</a>
-            {% if ticket.user.organisation_id is not empty %}
+        {{ ticket.isOpenedOnBehalfOf() ? Lang.get('ticket.on_behalf_of') : Lang.get('general.submitted_by') }}
+        {% if auth_user().hasPermission('view.user') %}
+            <a href="{{ route('user.operator.user.edit', ticket.user.id) }}" target="_blank">{{ ticket.user.formatted_name }}</a>
+        {% else %}
+            {{ ticket.user.formatted_name }}
+        {% endif %}
+        {% if ticket.user.organisation_id is not empty %}
+            {% if auth_user().hasPermission('view.organisation') %}
                 (<a href="{{ route('user.operator.organisation.edit', ticket.user.organisation_id) }}">{{ ticket.user.organisation.name }}</a>)
+            {% else %}
+                ({{ ticket.user.organisation.name }})
             {% endif %}
+        {% endif %}
+        {% if ticket.isOpenedOnBehalfOf() %}
             {{ Lang.get('general.by') }}
             {{ ticket.openedBy().formatted_name }}
-        {% else %}
-            {{ Lang.get('general.submitted_by') }}
-            <a href="{{ route('user.operator.user.edit', { 'id': ticket.user.id }) }}" target="_blank">{{ ticket.user.formatted_name }}</a>
-            {% if ticket.user.organisation_id is not empty %}
-                (<a href="{{ route('user.operator.organisation.edit', ticket.user.organisation_id) }}">{{ ticket.user.organisation.name }}</a>)
-            {% endif %}
         {% endif %}
         {{ timeago(ticket.created_at) }}
         <span class="sp-channel-name">{{ Lang.get('ticket.via_channel', {'channel': ticket.channel.formatted_name}) }}</span>
@@ -321,7 +358,8 @@
                 <a>{{ Lang.get('ticket.escalation_rule') }}</a>
             </li>
             {% set followup_count = ticket.followups().count() %}
-            {% if can_update_ticket(auth_user(), ticket) or followup_count > 0 %}
+            {% set can_view_followups = auth_user().hasPermission('create.ticket_followup|update.ticket_followup|delete.ticket_followup') or followup_count > 0 %}
+            {% if can_view_followups %}
                 <li id="Followup">
                     <a>
                         {{ Lang.get('ticket.follow_ups') }}
@@ -371,13 +409,13 @@
 
         <div id="tabEscalationRules" class="sp-tab-content sp:hidden"></div>
 
-        {% if can_update_ticket(auth_user(), ticket) or ticket.followup is not empty %}
+        {% if can_view_followups %}
             <div id="tabFollowup" class="sp-tab-content sp:hidden"></div>
         {% endif %}
 
         {{ View.fireHook('operator.ticket_tab_content') }}
 
-        {% if can_update_ticket(auth_user(), ticket) %}
+        {% if can_action_ticket(auth_user(), ticket, 'create.ticket_reply') or can_action_ticket(auth_user(), ticket, 'create.ticket_note') or can_action_ticket(auth_user(), ticket, 'create.ticket_forward') %}
             {% include 'operator.' ~ template ~ '.ticket.forms.message' with {'ticketId': ticket.id} %}
         {% endif %}
     </div>
@@ -448,6 +486,7 @@
 
         var ticket = new App.ticket({
             ticketId: "{{ ticket.id }}",
+            ticketChannel: "{{ ticket.broadcastChannelName() }}",
             ticketNumber: "{{ ticket.number }}",
             userId: "{{ ticket.user_id }}",
             authUserId: "{{ auth_user().id }}",

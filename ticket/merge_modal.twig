@@ -13,39 +13,45 @@
 <br />
 
 <form>
-    <label for="swal2-select">{{ Lang.get('ticket.merge_tickets_into') }}</label>
-    <select name="merge_into_id" id="swal2-select">
-        {% if selectedTickets|length > 1 %}
-            {% for ticket in selectedTickets %}
-                <option value="{{ ticket.id }}"
-                        data-data='{{ ticket|json_encode }}'
-                        {% if oldestTicket and ticket.id == oldestTicket.id %}selected="selected"{% endif %}>
-                    #{{ ticket.number }}
-                </option>
-            {% endfor %}
-        {% else %}
-            <option value=""></option>
-            {% for ticket in recentTickets %}
-                <option value="{{ ticket.id }}" data-data='{{ ticket|json_encode }}'>
-                    #{{ ticket.number }}
-                </option>
-            {% endfor %}
-        {% endif %}
-    </select>
+    <div class="sp-form-row">
+        <label for="swal2-select">{{ Lang.get('ticket.merge_tickets_into') }}</label>
+        <div class="sp-input-container">
+            <select name="merge_into_id" id="swal2-select">
+                {% if selectedTickets|length > 1 %}
+                    {% for ticket in selectedTickets %}
+                        <option value="{{ ticket.id }}"
+                                data-data='{{ ticket|json_encode }}'
+                                {% if oldestTicket and ticket.id == oldestTicket.id %}selected="selected"{% endif %}>
+                            #{{ ticket.number }}
+                        </option>
+                    {% endfor %}
+                {% else %}
+                    <option value=""></option>
+                    {% for ticket in recentTickets %}
+                        <option value="{{ ticket.id }}" data-data='{{ ticket|json_encode }}'>
+                            #{{ ticket.number }}
+                        </option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+        </div>
+    </div>
 
-    <br />
-
-    <label for="swal2-status-select">{{ Lang.get('ticket.set_status') }}</label>
-    <select name="status" id="swal2-status-select">
-        <optgroup label="{{ Lang.get('general.default') }}">
-            <option value="" selected="selected">{{ Lang.get('general.unchanged') }}</option>
-        </optgroup>
-        {% if statuses|length > 0 %}
-            <optgroup label="{{ Lang.choice('general.status', 2) }}">
-                {% for status in statuses %}
-                    <option value="{{ status.id }}">{{ status.name }}</option>
-                {% endfor %}
-            </optgroup>
-        {% endif %}
-    </select>
+    <div class="sp-form-row">
+        <label for="swal2-status-select">{{ Lang.get('ticket.set_status') }}</label>
+        <div class="sp-input-container">
+            <select name="status" id="swal2-status-select">
+                <optgroup label="{{ Lang.get('general.default') }}">
+                    <option value="" selected="selected">{{ Lang.get('general.unchanged') }}</option>
+                </optgroup>
+                {% if statuses|length > 0 %}
+                    <optgroup label="{{ Lang.choice('general.status', 2) }}">
+                        {% for status in statuses %}
+                            <option value="{{ status.id }}" data-icon="{{ status.icon_without_tooltip }}">{{ status.name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endif %}
+            </select>
+        </div>
+    </div>
 </form>

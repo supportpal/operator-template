@@ -47,7 +47,7 @@
                     {% if event.isTicketEvent() and not isModuleEnabled('Ticket') %}
                         {# continue #}
                     {% else %}
-                        <tr class="sp:table-row sp:md:hidden">
+                        <tr class="sp:table-row sp:@md:hidden">
                             <td class="sp:pb-0! sp:border-b-0!" colspan="2">
                                 {{ event.name() }}
                                 <div class="sp-description">
@@ -56,7 +56,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <td class="sp:hidden sp:md:table-cell">
+                            <td class="sp:hidden sp:@md:table-cell">
                                 <div>{{ event.name() }}</div>
                                 <div class="sp-description">
                                     {{ event.description() }}
@@ -64,7 +64,7 @@
                             </td>
                             <td class="sp:whitespace-nowrap">
                                 {% if event in enum('App\\Modules\\User\\Models\\Enums\\NotificationChannel').emailEvents() %}
-                                    <div class="sp:ps-3 sp:md:ps-0">
+                                    <div class="sp:ps-3 sp:@md:ps-0">
                                         {{ form_check('opsettings[notifications][' ~ event.value ~ '][email]', 1, not record.exists ? true : null,
                                             {'class': 'sp-toggle', 'id': 'toggle_notification_' ~ event.value ~ '_email'}) }}
                                         <label for="{{ 'toggle_notification_' ~ event.value ~ '_email' }}"></label>
@@ -74,7 +74,7 @@
                             </td>
                             <td class="sp:whitespace-nowrap">
                                 {% if event in enum('App\\Modules\\User\\Models\\Enums\\NotificationChannel').browserEvents() %}
-                                    <div class="sp:ps-3 sp:md:ps-0">
+                                    <div class="sp:ps-3 sp:@md:ps-0">
                                         {{ form_check('opsettings[notifications][' ~ event.value ~ '][browser]', 1, not record.exists ? true : null,
                                             {'class': 'sp-toggle', 'id': 'toggle_notification_' ~ event.value ~ '_browser'}) }}
                                         <label for="{{ 'toggle_notification_' ~ event.value ~ '_browser' }}"></label>

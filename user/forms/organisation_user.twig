@@ -25,6 +25,7 @@
 
     {{ table.render('operator.' ~ template ~ '.datatables')|raw }}
 
+    {% if auth_user().hasPermission('update.organisation') %}
     <hr />
 
     <h2>{{ Lang.get('user.transfer_ownership') }}</h2>
@@ -51,6 +52,7 @@
         </div>
 
     {{ form_close() }}
+    {% endif %}
 
 {% endblock %}
 
@@ -92,8 +94,8 @@
                         translationKeys: {
                             title: 'user.remove_from',
                             warning: 'user.remove_from_warn',
-                            confirmButton: '{{ Lang.get('general.yes') }}',
-                            cancelButton: '{{ Lang.get('general.no') }}'
+                            confirmButton: '{{ Lang.get('general.yes')|e('js') }}',
+                            cancelButton: '{{ Lang.get('general.no')|e('js') }}'
                         },
                         ajax: {
                             url: laroute.route('user.operator.organisation.removeUser', {id: id}),

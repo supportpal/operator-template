@@ -169,7 +169,7 @@
 
                 Swal.fire({
                     title: Lang.get('messages.are_you_sure'),
-                    html: "{{ Lang.get('user.revoke_session_desc') }}",
+                    html: "{{ Lang.get('user.revoke_session_desc')|e('js') }}",
                     icon: "warning",
                     showCancelButton: true,
                     confirmButtonColor: "#e74c3c",

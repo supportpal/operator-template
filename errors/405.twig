@@ -1,15 +1,16 @@
-{% extends 'operator.' ~ template ~ '.index' %}
+{% extends 'operator.' ~ template ~ '.errors.error' %}
+
+{% set code = 405 %}
+{% set icon = 'fa-circle-xmark' %}
 
 {% block title %}
-    405 - {{ Lang.get('messages.page_not_found') }}
+    405 - {{ Lang.get('messages.method_not_allowed') }}
 {% endblock %}
 
-{% block content %}
-    <div class="sp-alert sp-alert-error sp-alert-with-icon">
-        <i class="sp-alert-icon fa-solid fa-exclamation-triangle"></i>
-        <div class="sp-alert-content">
-            <strong>{{ Lang.get('messages.page_not_found') }}!</strong><br />
-            {{ Lang.get('messages.cant_find_page') }} {{ Lang.get('messages.please_report') }}
-        </div>
-    </div>
+{% block heading %}
+    {{ Lang.get('messages.method_not_allowed') }}
+{% endblock %}
+
+{% block message %}
+    {{ Lang.get('messages.method_not_allowed_desc') }} {{ Lang.get('messages.please_report') }}
 {% endblock %}

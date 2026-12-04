@@ -26,11 +26,11 @@
             <li class="sp-action-group">
                 <a href="{{ route('selfservice.operator.article.create', type|default is not empty ? {'type': type.id} : {}) }}" class="sp-action sp-button">
                     <i class="fa-solid fa-plus"></i>
-                    <span class="sp:hidden sp:xs:inline">&nbsp; {{ Lang.get('general.add') }}</span>
+                    <span class="sp:hidden sp:@xs:inline">&nbsp; {{ Lang.get('general.add') }}</span>
                 </a>
                 <button class="sp-action sp-filter-grid">
                     <i class="fa-solid fa-filter"></i>
-                    <span class="sp:hidden sp:xs:inline">&nbsp; {{ Lang.get('general.filter') }}</span>
+                    <span class="sp:hidden sp:@xs:inline">&nbsp; {{ Lang.get('general.filter') }}</span>
                 </button>
             </li>
         </ul>
@@ -57,17 +57,38 @@
             </div>
             <div class="sp:table-row">
                 <label>{{ Lang.get('selfservice.author') }}:</label>
-                <div id="filter_author"></div>
+                <div>
+                    <div class="sp:flex sp:items-center">
+                        <select id="filter_author" placeholder="{{ Lang.get('general.select_value') }}">
+                            <option value=""></option>
+                        </select>
+                        <button type="button" class="yadcf-filter-reset-button sp:flex-none" title="{{ Lang.get('general.clear') }}"></button>
+                    </div>
+                </div>
             </div>
             <div class="sp:table-row">
                 <label>{{ Lang.choice('general.category', 1) }}:</label>
-                <div id="filter_category"></div>
+                <div>
+                    <div class="sp:flex sp:items-center">
+                        <select id="filter_category" placeholder="{{ Lang.get('general.select_value') }}">
+                            <option value=""></option>
+                        </select>
+                        <button type="button" class="yadcf-filter-reset-button sp:flex-none" title="{{ Lang.get('general.clear') }}"></button>
+                    </div>
+                </div>
             </div>
             {% if type|default is empty %}
                 {% if Config.get('brand')|length == 1 %}
                     <div class="sp:table-row">
                         <label>{{ Lang.choice('selfservice.type', 1) }}:</label>
-                        <div id="filter_type"></div>
+                        <div>
+                            <div class="sp:flex sp:items-center">
+                                <select id="filter_type" placeholder="{{ Lang.get('general.select_value') }}">
+                                    <option value=""></option>
+                                </select>
+                                <button type="button" class="yadcf-filter-reset-button sp:flex-none" title="{{ Lang.get('general.clear') }}"></button>
+                            </div>
+                        </div>
                     </div>
                 {% else %}
                     <div class="sp:table-row">
@@ -78,7 +99,14 @@
             {% endif %}
             <div class="sp:table-row">
                 <label>{{ Lang.choice('selfservice.tag', 1) }}:</label>
-                <div id="filter_tag"></div>
+                <div>
+                    <div class="sp:flex sp:items-center">
+                        <select id="filter_tag" placeholder="{{ Lang.get('general.select_value') }}">
+                            <option value=""></option>
+                        </select>
+                        <button type="button" class="yadcf-filter-reset-button sp:flex-none" title="{{ Lang.get('general.clear') }}"></button>
+                    </div>
+                </div>
             </div>
             <div class="sp:table-row">
                 <label>{{ Lang.get('selfservice.published') }}:</label>
@@ -114,20 +142,86 @@
             oTable.yadcf([
                 {column_number: 1, column_data_type: "text", filter_container_id: "filter_title", filter_type: "text", filter_delay: 500},
                 {column_number: 13, column_data_type: "text", filter_container_id: "filter_text", filter_type: "text", filter_delay: 500},
-                {column_number: 2, filter_container_id: "filter_author"},
-                {column_number: 3, filter_container_id: "filter_category"},
-                {% if type|default is empty %}
-                    {% if Config.get('brand')|length == 1 %}
-                        {column_number : 4, filter_container_id: "filter_type"},
-                    {% else %}
-                        {column_number : 5, filter_container_id: "filter_brand"},
-                    {% endif %}
+                {% if type|default is empty and Config.get('brand')|length != 1 %}
+                    {column_number : 5, filter_container_id: "filter_brand"},
                 {% endif %}
-                {column_number: 6, filter_container_id: "filter_tag"},
                 {column_number: 7, filter_container_id: "filter_published"},
                 {column_number: 8, filter_container_id: "filter_protected"},
                 {column_number: 0, filter_container_id: "filter_pinned"}
             ]);
+
+            function columnSearchFilter(selector, column, url, config) {
+                var $select = $(selector);
+                if (! $select.length) return;
+
+                $select.selectize(ajaxSelectizeConfig(url, $.extend(true, {
+                    valueField: 'id',
+                    labelField: 'name',
+                    searchField: ['name'],
+                    placeholder: '{{ Lang.get('general.select_value')|e('js') }}',
+                    onChange: function (value) {
+                        oTable.api().column(column).search(value || '').draw();
+                    }
+                }, config || {})));
+
+                $select.siblings('.yadcf-filter-reset-button').on('click', function () {
+                    $select[0].selectize.clear();
+                });
+            }
+
+            function describedOption(item, escape, description) {
+                description = $.grep([].concat(description), function (value) { return !! value; }).join(' &nbsp;&middot;&nbsp; ');
+
+                return '<div>' + escape(item.name)
+                    + (description ? '<br /><span class="sp-description">' + description + '</span>' : '')
+                    + '</div>';
+            }
+
+            columnSearchFilter('select#filter_author', 2, laroute.route('selfservice.operator.article.filter.authors'), operatorSelectizeConfig({
+                labelField: 'formatted_name',
+                searchField: ['formatted_name'],
+                render: {
+                    // The "no author" entry has no avatar.
+                    item: function (item, escape) {
+                        return '<div class="item">'
+                            + (item.avatar_url ? '<img class="sp-avatar sp:max-w-4" src="' + escape(item.avatar_url) + '" />&nbsp; ' : '')
+                            + escape(item.formatted_name)
+                            + '</div>';
+                    },
+                    option: function (item, escape) {
+                        return '<div>'
+                            + (item.avatar_url ? '<img class="sp-avatar sp:max-w-5" src="' + escape(item.avatar_url) + '" />&nbsp; ' : '')
+                            + escape(item.formatted_name)
+                            + '</div>';
+                    }
+                }
+            }));
+
+            // Categories are listed in tree order. The selected item shows the full path (e.g. "Parent › Child");
+            // each option shows its parents above its name, with the type alongside where the grid spans types.
+            columnSearchFilter('select#filter_category', 3, laroute.route('selfservice.operator.article.filter.categories'{% if type|default is not empty %}, {type: {{ type.id }}}{% endif %}), {
+                labelField: 'label',
+                searchField: ['label'],
+                render: {
+                    option: function (item, escape) {
+                        return '<div>'
+                            + (item.path ? '<span class="sp-description sp:block sp:text-sm">' + escape(item.path) + ' ›</span>' : '')
+                            + escape(item.name)
+                            {% if type|default is empty %}
+                            + (item.type ? ' <span class="sp-description sp:text-sm">&middot; ' + escape(item.type) + '</span>' : '')
+                            {% endif %}
+                            + '</div>';
+                    }
+                }
+            });
+
+            columnSearchFilter('select#filter_type', 4, laroute.route('selfservice.operator.article.filter.types'), {
+                render: {
+                    option: function (item, escape) { return describedOption(item, escape, escape(item.brand)); }
+                }
+            });
+
+            columnSearchFilter('select#filter_tag', 6, laroute.route('selfservice.operator.article.filter.tags'));
         });
     </script>
 {% endblock %}

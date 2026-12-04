@@ -1,3 +1,32 @@
+{% set canChangeOrganisation = auth_user().hasPermission('update.organisation')
+    or (auth_user().hasPermission('create.organisation') and userOrganisation|default is empty) %}
+
+{% if not canChangeOrganisation or form_is_readonly() %}
+    <div class="sp-form-row">
+        <label>{{ Lang.choice('user.organisation', 1) }}</label>
+        <div class="sp-input-container">
+            {% if userOrganisation|default is not empty %}
+                {{ userOrganisation.name }}
+                <div class="sp:mt-3">
+                    <a class="view-organisation sp-button" href="{{ route('user.operator.organisation.edit', userOrganisation.id) }}" target="_blank">
+                        {{ Lang.get('user.view_organisation') }}
+                    </a>
+                </div>
+            {% else %}
+                {{ Lang.get('general.na') }}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if userOrganisation|default is not empty %}
+        <div class="sp-form-row">
+            <label>{{ Lang.get('user.access_level') }}</label>
+            <div class="sp-input-container">
+                {{ record.organisation_access_level == 0 ? Lang.get('user.manager') : Lang.choice('user.user', 1) }}
+            </div>
+        </div>
+    {% endif %}
+{% else %}
     <div class="sp-form-row">
         {{ form_label('organisation', Lang.choice('user.organisation', 1)) }}
         <div class="sp-input-container">
@@ -48,3 +77,4 @@
             </div>
         </div>
     </div>
+{% endif %}

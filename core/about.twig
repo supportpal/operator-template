@@ -244,14 +244,14 @@
                                 if (data.status == 'success') {
                                     window.location.reload();
                                 } else {
-                                    Swal.fire('{{ Lang.get('license.license_invalid') }}', data.message, 'error');
+                                    Swal.fire('{{ Lang.get('license.license_invalid')|e('js') }}', data.message, 'error');
                                 }
                             })
                             .fail(function (jqXHR, textStatus, errorThrown) {
                                 var json = JSON.parse(jqXHR.responseText);
 
                                 Swal.fire(
-                                    '{{ Lang.get('messages.error') }}',
+                                    '{{ Lang.get('messages.error')|e('js') }}',
                                     (typeof json.message !== 'undefined' ? json.message : errorThrown) || '',
                                     'error'
                                 );

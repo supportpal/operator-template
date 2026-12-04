@@ -73,10 +73,10 @@
                 <div class="sp-input-container sp-input-group">
                     {% if oAuthProviders is not empty %}
                         <div class="sp:flex sp:flex-wrap">
-                            <div class="sp:flex-none sp:w-full sp:sm:w-auto">
+                            <div class="sp:flex-none sp:w-full sp:@sm:w-auto">
                                 {{ form_select('smtp_provider', oAuthProviders, record.smtp_oauth.provider) }}
                             </div>
-                            <div class="sp:flex-none sp:w-full sp:mt-3 sp:sm:w-auto sp:sm:ms-3 sp:sm:mt-0">
+                            <div class="sp:flex-none sp:w-full sp:mt-3 sp:@sm:w-auto sp:@sm:ms-3 sp:@sm:mt-0">
                                 {{ form_button(
                                     Lang.get('core.get_access_token'),
                                     {'class': 'get-access-token sp-button-orange' ~ (hasOAuth ? ' sp:hidden' : '')}
@@ -106,7 +106,7 @@
     <div class="sp-form-row">
         <label></label>
         <div class="sp-input-container">
-            {{ form_button(Lang.get('general.validate_auth'), { 'class': 'validate-smtp' }) }} &nbsp;&nbsp;
+            {{ form_button(Lang.get('general.validate_auth'), { 'class': 'validate-smtp', 'data-url': validateSmtpUrl }) }} &nbsp;&nbsp;
             <span class="validate-auth text-progress sp:text-orange-600 sp:hidden">
                     <i class='fa-solid fa-spinner fa-spin'></i> {{ Lang.get('messages.in_progress') }}...
                 </span>

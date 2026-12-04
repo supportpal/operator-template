@@ -19,7 +19,7 @@
 
     {{ View.fireHook('operator.body_start') }}
 
-    <div class="sp:wrap-break-word sp:xs:px-6 sp:print:p-0">
+    <div class="sp:@container sp:wrap-break-word sp:xs:px-6 sp:print:p-0">
         {{ View.fireHook('operator.wrapper_start') }}
 
         <div class="sp:mx-auto sp:mt-6 sp:xs:mb-6">
@@ -75,6 +75,7 @@
 
     <script src="{{ asset_rev('resources/assets/dist/ticket-view.js') }}"></script>
     <script>
+        Swal.fire({title: Lang.get('general.loading'), allowOutsideClick: false});
         Swal.showLoading();
         var replyOrder = '{{ auth_user().isAscendingReplyOrder() ? 'ASC' : 'DESC' }}';
         App.extend('OperatorTicketView', new SpTicket.OperatorTicket(

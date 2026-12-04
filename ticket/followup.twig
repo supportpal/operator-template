@@ -1,6 +1,6 @@
 {% if followup|default is empty %}
     <div class="followup-table">
-        {% if can_update_ticket(auth_user(), ticket) %}
+        {% if can_action_ticket(auth_user(), ticket, 'create.ticket_followup') %}
             <div class="sp-alert">
                 <a class="add-followup">
                     <i class="fa-solid fa-plus"></i>&nbsp;
@@ -14,6 +14,6 @@
     </div>
 {% endif %}
 
-{% if can_update_ticket(auth_user(), ticket) %}
+{% if auth_user().hasPermission('create.ticket_followup|update.ticket_followup') and ticket.brand.enabled and not ticket.trashed() %}
     {% include 'operator.' ~ template ~ '.ticket.forms.ticket_follow_up' %}
 {% endif %}

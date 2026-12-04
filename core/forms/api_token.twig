@@ -87,10 +87,10 @@
 
     <script>
         $(function () {
-            tippy('.copy', {content: '{{ Lang.get('general.copy') }}'});
+            tippy('.copy', {content: '{{ Lang.get('general.copy')|e('js') }}'});
             const copiedTippy = tippy('.copy', {
                 trigger: 'manual',
-                'content': '{{ Lang.get('general.copied') }}'
+                'content': '{{ Lang.get('general.copied')|e('js') }}'
             })[0];
 
             const $wrap = $('.token-wrap');
@@ -117,7 +117,7 @@
                     const self = $(this);
                     Swal.fire({
                         title: Lang.get('messages.are_you_sure'),
-                        html: '{{ Lang.get('core.change_token') }}',
+                        html: '{{ Lang.get('core.change_token')|e('js') }}',
                         icon: "warning",
                         showCancelButton: true,
                         confirmButtonColor: "#e74c3c",

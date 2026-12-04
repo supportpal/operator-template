@@ -1,11 +1,11 @@
 <tr class="condition {% if hide|default is not empty %}sp:hidden{% endif %}">
-    <td class="sp:block sp:w-full sp:md:hidden">
+    <td class="sp:block sp:w-full sp:@md:hidden">
         <div class="sp:flex sp:items-center">
             <div class="sp:grow sp:me-3 sp-description">{{ Lang.get('ticket.condition') }}</div>
             <i class="fa-solid fa-times sp:cursor-pointer remove-button" title="{{ Lang.get('general.remove') }}"></i>
         </div>
     </td>
-    <td width="35%" class="condition-item sp:block sp:w-full sp:md:table-cell">
+    <td width="35%" class="condition-item sp:block sp:w-full sp:@md:table-cell">
         {{ form_hidden(inputPrefix ~ '[id]',
                 condition|default is not empty ? condition.id : null) }}
 
@@ -27,7 +27,7 @@
             )
         }}
     </td>
-    <td width="20%" class="condition-operator sp:block sp:w-full sp:md:table-cell">
+    <td width="20%" class="condition-operator sp:block sp:w-full sp:@md:table-cell">
         {{ form_select(inputPrefix ~ '[operator]',
                 {
                     '0': Lang.get('general.is'),
@@ -87,7 +87,7 @@
                 },
                 condition|default is not empty ? condition.operator : null, { 'class': 'operator7 sp:hidden' }) }}
     </td>
-    <td width="45%" class="condition-value sp:block sp:w-full sp:pb-3 sp:border-b sp:border-tertiary sp:md:table-cell sp:md:pb-0 sp:md:border-0">
+    <td width="45%" class="condition-value sp:block sp:w-full sp:pb-3 sp:border-b sp:border-tertiary sp:@md:table-cell sp:@md:pb-0 sp:@md:border-0">
         {{ form_select(inputPrefix ~ '[value]',
                 condition_operators|default is not empty and condition_operators is not null ? condition_operators : [ ],
                 condition|default is not empty and condition.item == 0 ? condition.value : null,
@@ -586,7 +586,7 @@
                 condition|default is not empty and condition.item == 76 ? condition.value : null,
                 { 'data-item': 76, 'data-operator': 0, 'class': 'sp:hidden' }) }}
     </td>
-    <td class="sp:hidden sp:w-3 sp:text-end sp:md:table-cell">
+    <td class="sp:hidden sp:w-3 sp:text-end sp:@md:table-cell">
         <i class="fa-solid fa-times sp:cursor-pointer remove-button" title="{{ Lang.get('general.remove') }}"></i>
     </td>
 </tr>

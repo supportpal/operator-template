@@ -6,17 +6,17 @@
 
 {% block content %}
 
-    <div class="sp:md:flex">
+    <div class="sp:@md:flex">
         <div class="sp:grow">
             <h1 class="sp:mb-0">{{ dashboardName }}</h1>
         </div>
 
         {% if cards is not empty %}
-            <div class="sp:flex-none sp-dashboard-actions sp:my-4 sp:overflow-x-auto sp:whitespace-nowrap sp:md:my-0">
+            <div class="sp:flex-none sp-dashboard-actions sp:my-4 sp:overflow-x-auto sp:whitespace-nowrap sp:@md:my-0">
                 {% if timeframe.isEnabled() %}
                     <div class="sp-report-timeframe sp-action-bar">
 
-                        <div class="sp-dropdown-container sp:xl:hidden">
+                        <div class="sp-dropdown-container sp:@xl:hidden">
                             <button class="sp-action sp-option selected">
                                 <span class="sp-timeframe-selected">{{ defaultTimeframe.toString() }}</span>
                                 &nbsp;<i class="fa-solid fa-chevron-down sp:text-tertiary sp:text-xs"></i>
@@ -41,7 +41,7 @@
                             <button data-start-time="{{ time.getStartTimestamp() }}"
                                     data-end-time="{{ time.getEndTimestamp() }}"
                                     data-time="{{ time.toString() }}"
-                                    class="sp-option relative {% if time is same as(defaultTimeframe) %}default{% endif %} sp:hidden sp:xl:inline-block">
+                                    class="sp-option relative {% if time is same as(defaultTimeframe) %}default{% endif %} sp:hidden sp:@xl:inline-block">
                                 {{ time.toString() }}
                             </button>
                         {%- endfor -%}

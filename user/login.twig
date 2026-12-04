@@ -8,10 +8,8 @@
             {{ form_hidden('intended', intended_url) }}
         {% endif %}
 
-        {% if Session.has('error') or Session.has('email_error') %}
-            <div class="sp-alert sp-alert-error">
-                {{ implode('<br /><br />', array_filter([ Session.get('error'), Session.get('email_error') ]))|raw }}
-            </div>
+        {% if Session.has('error') %}
+            <div class="sp-alert sp-alert-error">{{ Session.get('error') }}</div>
         {% elseif Session.has('success') %}
             <div class="sp-alert sp-alert-success">{{ Session.get('success') }}</div>
         {% endif %}

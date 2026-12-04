@@ -40,12 +40,12 @@
 
 {% block content %}
 
+    {% set article_route = {'brand': type.brand_id, 'operatorSelfserviceType': type.routeSlug(), 'slug': article.routeSlug()} %}
+
     <hr />
 
     <!-- Article content -->
-    <div class="sp-article"
-         data-article-id="{{ article.id }}"
-         data-type-id="{{ type.id }}">
+    <div class="sp-article">
         {{ article.purified_text|raw }}
     </div>
 
@@ -74,9 +74,10 @@
                 <div class="sp-description sp:flex-none sp:print:hidden">
                     {{ Lang.get('general.order_by') }}:&nbsp;
                     <select class="sp-comment-ordering">
-                        <option value="0" {{ (comment_ordering == '0') ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.oldest') }}</option>
-                        <option value="1" {{ (comment_ordering == '1') ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.newest') }}</option>
-                        <option value="2" {{ (comment_ordering == '2') ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.highest_rated') }}</option>
+                        {% set order = enum('App\\Modules\\Selfservice\\Models\\Enums\\CommentOrder') %}
+                        <option value="{{ order.Oldest.value }}" {{ comment_ordering is same as(order.Oldest) ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.oldest') }}</option>
+                        <option value="{{ order.Newest.value }}" {{ comment_ordering is same as(order.Newest) ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.newest') }}</option>
+                        <option value="{{ order.HighestRated.value }}" {{ comment_ordering is same as(order.HighestRated) ? 'selected="selected"' : '' }}>{{ Lang.get('selfservice.highest_rated') }}</option>
                     </select>
 
                     <span class="sp-loading sp:px-4 sp:py-3 sp:ms-2 sp:bg-secondary sp:rounded sp:align-middle sp:hidden">
@@ -108,7 +109,7 @@
             </div>
 
             {# Show all the comments #}
-            <div class="sp-comments-block sp-messages-container sp:-m-6 sp:mt-0" data-comment-route="{{ route('selfservice.operator.internal.comment') }}">
+            <div class="sp-comments-block sp-messages-container sp:-m-6 sp:mt-0" data-comment-route="{{ route('selfservice.operator.internal.comment', article_route) }}">
                 {% include 'operator.' ~ template ~ '.selfservice.internal.comment' with {'comments': article.comments, 'type': type.id} %}
             </div>
 

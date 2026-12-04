@@ -66,10 +66,10 @@
             <div class="sp-form-row expiry {% if record.type is not defined or record.type %}sp:hidden{% endif %}">
                 {{ form_label('expiry', Lang.get('core.expiry_time')) }}
                 <div class="sp-input-container">
-                    <div class="sp:block sp:xs:inline-block">
+                    <div class="sp:block sp:@xs:inline-block">
                         {{ form_text('expiry_date', expiryDate, {'class': 'datepicker sp:w-40', 'placeholder': '&#xf073;'}) }}
                     </div>
-                    <div class="sp:block sp:mt-2 sp:xs:inline-block sp:xs:mt-0">
+                    <div class="sp:block sp:mt-2 sp:@xs:inline-block sp:@xs:mt-0">
                         {{ form_text('expiry_timeofday', expiryTimeOfDay, {'class': 'timepicker sp:w-32', 'placeholder': '&#xf017;'}) }}
                     </div>
                     <div class="sp-description">{{ Lang.get('core.expiry_time_desc') }}</div>

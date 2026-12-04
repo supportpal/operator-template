@@ -58,7 +58,7 @@
         {% endif %}
 
         {% if licenseInformation.supportStatus == 'Expired' %}
-            <div class="sp-alert sp-alert-error sp:mt-6 sp:mx-auto sp:lg:w-1/2">
+            <div class="sp-alert sp-alert-error sp:mt-6 sp:mx-auto sp:@lg:w-1/2">
                 {{ Lang.get('core.support_expired') }}
                 {% if updateAvailable and availableVersion.getVersionValue() != latestVersion %}
                     {{ Lang.get('core.update_permitted_version', {'version': availableVersion.getVersionValue()}) }}
@@ -108,6 +108,11 @@
         <div class="sp-form-row">
             {{ form_label('mysqldump_path', 'mysqldump') }}
             {{ form_text('mysqldump_path', settings.getMysqldumpPath(), {size: '100%'}) }}
+        </div>
+
+        <div class="sp-form-row">
+            {{ form_label('mysqlsh_path', 'mysqlsh / mariadb-shell') }}
+            {{ form_text('mysqlsh_path', settings.getMysqlshPath(), {size: '100%'}) }}
         </div>
 
         <div class="sp-form-row">
@@ -162,27 +167,27 @@
 
             $('.sp-start-update').on('click', function () {
                 // Reset contents in case there is an error and they try again.
-                contents = '{{ Lang.get('core.waiting_for_update_start') }}';
+                contents = '{{ Lang.get('core.waiting_for_update_start')|e('js') }}';
 
                 var $this = $(this);
                 $this.prop('disabled', true);
 
                 Swal.fire({
-                    title: "{{ Lang.get('core.system_update') }}",
-                    html: "{{ Lang.get('core.about_to_update_to', {'version': availableVersion.getVersionValue()})|raw }}",
+                    title: "{{ Lang.get('core.system_update')|e('js') }}",
+                    html: "{{ Lang.get('core.about_to_update_to', {'version': availableVersion.getVersionValue()})|e('js') }}",
                     icon: "warning",
                     showCancelButton: true,
                     confirmButtonColor: "#e74c3c",
-                    confirmButtonText: "{{ Lang.get('general.continue') }}",
+                    confirmButtonText: "{{ Lang.get('general.continue')|e('js') }}",
                     showLoaderOnConfirm: true,
                     preConfirm: function () {
                         $.post('{{ route('core.operator.systemupdate.update') }}')
                             .done(function (data) {
                                 if (data.status === 'success') {
                                     Swal.fire({
-                                        title: '{{ Lang.get('core.system_update') }}',
+                                        title: '{{ Lang.get('core.system_update')|e('js') }}',
                                         html: '<textarea class="sp-update-messages" readonly="readonly" rows="10"></textarea>',
-                                        confirmButtonText: "{{ Lang.get('general.continue') }}",
+                                        confirmButtonText: "{{ Lang.get('general.continue')|e('js') }}",
                                         showConfirmButton: false,
                                         showCancelButton: false,
                                         allowOutsideClick: false,
@@ -200,11 +205,11 @@
                                         }
                                     });
                                 } else {
-                                    Swal.fire('{{ Lang.get('messages.error') }}', '', 'error');
+                                    Swal.fire('{{ Lang.get('messages.error')|e('js') }}', '', 'error');
                                 }
                             })
                             .fail(function (jqXHR, textStatus, errorThrown) {
-                                Swal.fire('{{ Lang.get('messages.error') }}', jqXHR.responseText, 'error');
+                                Swal.fire('{{ Lang.get('messages.error')|e('js') }}', jqXHR.responseText, 'error');
                             });
                     },
                     willClose: function () {
@@ -215,7 +220,7 @@
 
             $('.sp-update-configure').on('click', function () {
                 Swal.fire({
-                    title: '{{ Lang.choice('general.setting', 2) }}',
+                    title: '{{ Lang.choice('general.setting', 2)|e('js') }}',
                     html: $('.sp-configure-modal-content').html(),
                     width: '48rem',
                     confirmButtonText: Lang.get('general.save'),
@@ -248,11 +253,11 @@
                         if (data.status === 'success') {
                             window.location.reload();
                         } else {
-                            Swal.fire('{{ Lang.get('messages.error') }}', '', 'error');
+                            Swal.fire('{{ Lang.get('messages.error')|e('js') }}', '', 'error');
                         }
                     })
                     .fail(function (jqXHR, textStatus, errorThrown) {
-                        Swal.fire('{{ Lang.get('messages.error') }}', jqXHR.responseText, 'error');
+                        Swal.fire('{{ Lang.get('messages.error')|e('js') }}', jqXHR.responseText, 'error');
                     });
             });
         });

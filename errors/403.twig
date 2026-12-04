@@ -1,4 +1,8 @@
-{% extends upgradeInProgress ? 'errors.error' : 'operator.' ~ template ~ '.index' %}
+{% extends upgradeInProgress ? 'errors.error' : 'operator.' ~ template ~ '.errors.error' %}
+
+{% set code = 403 %}
+{% set icon = 'fa-circle-minus' %}
+{% set permissionLabels = exception.permissionLabels|default([]) %}
 
 {% block title %}
     {{ Lang.get('messages.forbidden') }} - (403)
@@ -8,12 +12,48 @@
     {% if upgradeInProgress %}
         <p>{{ Lang.get('installer.upgrade_in_progress') }}</p>
     {% else %}
-        <div class="sp-alert sp-alert-error sp-alert-with-icon">
-            <i class="sp-alert-icon fa-solid fa-ban"></i>
-            <div class="sp-alert-content">
-                <strong>{{ Lang.get('messages.error') }}!</strong><br />
-                {{ Lang.get('messages.not_permitted') }}
-            </div>
-        </div>
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block heading %}
+    {{ Lang.get('messages.access_denied') }}
+{% endblock %}
+
+{% block message %}
+    <p>{{ Lang.get('messages.no_permission_for_page') }}</p>
+
+    {% if permissionLabels is not empty or exception.addon|default is not empty or exception.role|default is not empty %}
+        <p class="sp:mt-0">
+            {% if exception.addon|default is not empty %}
+                {{ Lang.get('messages.missing_addon_access', {'name': exception.addon, 'addon': exception.addonType}) }}
+            {% elseif permissionLabels is not empty %}
+                {% if exception.requiresAnyPermission %}
+                    {{ Lang.get('messages.missing_permissions_any') }}
+                {% else %}
+                    {{ Lang.choice('messages.missing_permissions', permissionLabels|length) }}
+                {% endif %}
+            {% else %}
+                {{ Lang.get('messages.administrators_only') }}
+            {% endif %}
+        </p>
+    {% endif %}
+
+    {% if permissionLabels is not empty %}
+        <ul id="missingPermissions" class="sp:list-none sp:px-6 sp:py-3 sp:bg-secondary sp:text-primary sp:rounded sp:text-start">
+            {% for permission in permissionLabels %}
+                <li class="sp:py-1">
+                    <i class="fa-solid fa-key sp:me-2"></i>
+                    {% for term in permission.headers|merge([permission.label]) %}
+                        {% if not loop.first %}-&gt;{% endif %}
+                        {% if loop.last %}
+                            <strong>{{ term }}</strong>
+                        {% else %}
+                            {{ term }}
+                        {% endif %}
+                    {% endfor %}
+                </li>
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endblock %}

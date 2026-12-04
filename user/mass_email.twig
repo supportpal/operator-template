@@ -67,23 +67,24 @@
             </div>
 
             <div class="sp-form-row">
-                {{ form_label('from_name', Lang.get('general.from')) }}
+                {{ form_label('from', Lang.get('general.from')) }}
                 <div class="sp-input-container">
-                    <div class="sp:mb-3 sp:lg:inline-block sp:lg:mb-0 sp:lg:me-2">
-                        {{ form_text('from_name', '', {'size': 25}) }}
-                    </div>
-                    <div class="sp:md:inline-block">
-                        {{ form_text('from_email', '', {'size': 35}) }}
-                    </div>
+                    {{ form_select('from') }}
                 </div>
             </div>
 
-            {% if not templates.isEmpty() %}
+            {% if not templates.isEmpty() and auth_user().hasPermission('view.emailtemplate') %}
                 <div class="sp-form-row">
                     {{ form_label('load_template', Lang.get('user.load_template')) }}
                     <div class="sp-input-container">
-                        {{ form_select('load_template', templates) }}&nbsp;&nbsp;
-                        {{ form_button('<i class="fa-solid fa-eraser"></i>&nbsp; ' ~ Lang.get('user.clear_template'), {'class': 'clear-form'}) }}
+                        <div class="sp:flex sp:flex-wrap">
+                            <div class="sp:flex-none sp:w-full sp:@sm:w-auto">
+                                {{ form_select('load_template', {'': ''} + templates.all()) }}
+                            </div>
+                            <div class="sp:flex-none sp:w-full sp:mt-3 sp:@sm:w-auto sp:@sm:ms-3 sp:@sm:mt-0">
+                                {{ form_button('<i class="fa-solid fa-eraser"></i>&nbsp; ' ~ Lang.get('user.clear_template'), {'class': 'clear-form'}) }}
+                            </div>
+                        </div>
                         <div class="sp-description">{{ Lang.get('user.load_template_desc') }}</div>
                     </div>
                 </div>
@@ -195,11 +196,30 @@
             var REGEX_EMAIL = '([a-z0-9!#$%&\'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&\'*+/=?^_`{|}~-]+)*@' +
                       '(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)';
 
-            // Build an array of brand names and emails
-            var brandDetails = [];
-            {% for brand in brand_config(null) %}
-                brandDetails[{{ brand.id }}] = {name: '{{ brand.name|e('js') }}', email: '{{ brand.default_email|e('js') }}'};
-            {% endfor %}
+            // The addresses we're allowed to send from, keyed by brand ID.
+            var fromAddresses = {{ fromAddresses|json_encode(constant('JSON_HEX_TAG'))|raw }},
+                oldFrom = '{{ Request.old('from')|e('js') }}',
+                fromSelectize = $('select[name="from"]').selectize({
+                    plugins: ['disable_delete']
+                })[0].selectize;
+
+            // Show the addresses available in the given brand, keeping the current selection where possible.
+            function setFromAddresses(brandId) {
+                var addresses = fromAddresses[brandId] || [],
+                    selected = fromSelectize.getValue() || oldFrom,
+                    values = $.map(addresses, function (address) { return address.value; });
+
+                fromSelectize.clear(true);
+                fromSelectize.clearOptions();
+                $.each(addresses, function (index, address) {
+                    fromSelectize.addOption({value: address.value, text: address.label});
+                });
+                fromSelectize.refreshOptions(false);
+
+                if (values.length) {
+                    fromSelectize.setValue($.inArray(selected, values) !== -1 ? selected : values[0], true);
+                }
+            }
 
             // If we have multiple brands
             if ($('select[name="brand_id"]').length) {
@@ -207,20 +227,15 @@
                     plugins: ['disable_delete'],
                     placeholder: Lang.get('core.select_brand'),
                     onChange: function (item) {
-                        // Set the from name and email based on the brand
-                        $('input[name="from_name"]').val(brandDetails[item].name);
-                        $('input[name="from_email"]').val(brandDetails[item].email);
+                        // Set the from addresses based on the brand
+                        setFromAddresses(item);
                     }
                 });
-                // Initialise the from details based on pre-selected brand
+                // Initialise the from addresses based on pre-selected brand
                 $brandSelectize[0].selectize.setValue($brandSelectize[0].selectize.getValue());
             } else {
                 // Get brand ID from hidden field
-                var brandId = $('input[name="brand_id"]').val();
-
-                // Set the from name and email based on the brand
-                $('input[name="from_name"]').val(brandDetails[brandId].name);
-                $('input[name="from_email"]').val(brandDetails[brandId].email);
+                setFromAddresses($('input[name="brand_id"]').val());
             }
 
             {% if record is not defined %}
@@ -270,36 +285,39 @@
                 }));
             {% endif %}
 
-            $('textarea').editor({
+            $('textarea').editor($.fn.editor.withImages({
                 mergefields_syntaxEmailTemplate: true,
                 mergefields_organisations: {{ Config.get('settings.organisations_enabled') ? "true" : "false" }},
                 plugins: $.fn.editor.defaults.plugins.concat(['mergefields']),
                 toolbar: $.fn.editor.defaults.toolbar + ' | mergefields',
-            });
+            }));
 
+            {% if not templates.isEmpty() and auth_user().hasPermission('view.emailtemplate') %}
             // Load email template
-            $('select[name="load_template"]').on('change', function() {
-                if ($(this).val() != '0') {
+            var $templateSelectize = $('select[name="load_template"]').selectize({
+                placeholder: "{{ Lang.get('user.choose_template')|e('js') }}",
+                onChange: function (value) {
+                    if (!value) {
+                        return;
+                    }
+
+                    Swal.showLoading();
+
                     // Fetch email template
-                    $.ajax({
-                        url: laroute.route('core.operator.emailtemplate.show', {
-                            id: $(this).val(),
-                            {% if record.id is not empty %}
-                            user_id: '{{ record.id }}',
-                            {% else %}
-                            brand_id: $(this).parents('form').find(':input[name="brand_id"]').val(),
-                            {% endif %}
-                        }),
-                        type: 'GET',
-                        data: {},
-                        dataType: 'json'
-                    }).done(function(response) {
-                        if (response.status == 'success') {
+                    $.get(laroute.route('core.operator.emailtemplate.show', {
+                        id: value,
+                        {% if record.id is not empty %}
+                        user_id: '{{ record.id }}',
+                        {% else %}
+                        brand_id: $(':input[name="brand_id"]').val(),
+                        {% endif %}
+                    })).done(function (response) {
+                        if (response.status === 'success') {
                             // Set subject and body
                             $('input[name="subject"]').val(response.data.subject);
                             tinymce.activeEditor.setContent(response.data.contents);
                         }
-                    });
+                    }).always(() => Swal.close());
                 }
             });
 
@@ -307,8 +325,9 @@
             $('.clear-form').on('click', function() {
                 $('input[name=subject]').val('');
                 tinymce.activeEditor.setContent("{{ record|default is not empty ? (Purifier.clean(replyTemplate))|e('js') : '' }}");
-                $('select[name="load_template"]').val(0);
+                $templateSelectize[0].selectize.clear(true);
             });
+            {% endif %}
 
             // Work out how long it will take to send email when changing any important variable
             $('select[name="to[]"], input[name="batch_number"], input[name="batch_interval"]').on('change', function() {

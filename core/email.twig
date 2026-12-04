@@ -195,10 +195,10 @@
                             $('.sp-email-attachments').remove();
                         }
                     } else {
-                        alert($('{{ Lang.get('messages.not_logged_exception')|raw }}').text());
+                        alert($('{{ Lang.get('messages.not_logged_exception')|e('js') }}').text());
                     }
                 }).fail(function () {
-                    alert($('{{ Lang.get('messages.not_logged_exception')|raw }}').text());
+                    alert($('{{ Lang.get('messages.not_logged_exception')|e('js') }}').text());
                 });
             });
         });

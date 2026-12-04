@@ -47,6 +47,7 @@
 
 {% block scripts_footer %}
     <script src="{{ asset_rev('resources/assets/libs/datatables/js/jquery.dataTables.min.js') }}"></script>
+    <script src="{{ asset_rev('resources/assets/operator/js/addon.js') }}"></script>
     {{ table.script()|raw }}
 
     <!-- Filter the table -->
@@ -64,7 +65,7 @@
             // Search by name if in request.
             {% if Request.has('name') %}
                 yadcf.exFilterColumn(oTable, [
-                    [0, "{{ Request.input('name') }}"],
+                    [0, "{{ Request.input('name')|e('js') }}"],
                 ]);
             {% endif %}
         });

@@ -61,8 +61,8 @@
                     translationKeys: {
                         title: 'user.remove_from',
                         warning: 'user.remove_from_warn',
-                        confirmButton: '{{ Lang.get('general.yes') }}',
-                        cancelButton: '{{ Lang.get('general.no') }}'
+                        confirmButton: '{{ Lang.get('general.yes')|e('js') }}',
+                        cancelButton: '{{ Lang.get('general.no')|e('js') }}'
                     },
                     ajax: {
                         url: $(this).data('route'),

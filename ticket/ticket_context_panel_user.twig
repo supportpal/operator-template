@@ -1,7 +1,7 @@
 <div>
     <div class="sp:flex sp:items-center sp:gap-x-3">
         <img src="{{ ticket.user.avatar_url }}" class="sp-avatar sp:max-w-8" />
-        {% if can_update_ticket(auth_user(), ticket) %}
+        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_user') %}
             <a class="edit-user sp:font-bold sp:border-b sp:border-primary-800 sp:border-dotted sp:hover:border-solid">
                 {{ ticket.user.formatted_name }}
             </a>
@@ -25,7 +25,7 @@
         <div class="sp:p-3">
             {{ form_select('user') }}
 
-            {% if auth_user().hasPermission('create.user') %}
+            {% if can_action_ticket(auth_user(), ticket, 'update.ticket_user&create.user') %}
                 <div class="create-new-user sp:mt-3 sp:pt-3 sp:border-t sp:border-tertiary">
                     <button class="new-user-toggle as-link sp:w-full">
                         <i class="fa-solid fa-plus sp:me-1" aria-hidden="true"></i>
@@ -61,9 +61,13 @@
 <hr />
 
 <div>
-    <a class="sp-description" href="{{ route('user.operator.user.edit', ticket.user.id) }}" target="_blank">
-        {{ Lang.get('user.profile') }}
-    </a>
+    {% if auth_user().hasPermission('view.user') %}
+        <a class="sp-description" href="{{ route('user.operator.user.edit', ticket.user.id) }}" target="_blank">
+    {% endif %}
+    {{ Lang.get('user.profile') }}
+    {% if auth_user().hasPermission('view.user') %}
+        </a>
+    {% endif %}
 </div>
 
 <ul class="sp:ps-0 sp:mt-1 sp:list-none sp:*:flex sp:*:items-baseline sp:*:gap-x-2 sp:**:[.fa-solid]:flex-none">
@@ -71,7 +75,9 @@
         {% if Config.get('settings.organisations_enabled') and ticket.user.organisation is not empty %}
             <li>
                 <i class="fa-solid fa-building"></i>
-                <a href="{{ ticket.user.organisation.url|raw }}">{{ ticket.user.organisation.name }}</a>
+                {% if auth_user().hasPermission('view.organisation') %}<a href="{{ ticket.user.organisation.url|raw }}">{% endif %}
+                {{ ticket.user.organisation.name }}
+                {% if auth_user().hasPermission('view.organisation') %}</a>{% endif %}
             </li>
         {% endif %}
         <li>
@@ -104,7 +110,7 @@
     {% endif %}
 </ul>
 
-{% if ticket.user.notes is not empty %}
+{% if auth_user().hasPermission('view.user') and ticket.user.notes is not empty %}
     <div class="sp-description sp:mt-3">{{ Lang.choice('general.note', 2) }}</div>
     <div>{{ Purifier.clean(ticket.user.notes) }}</div>
 {% endif %}
@@ -112,9 +118,13 @@
 {% if userTickets.count() %}
     <hr />
 
-    <a class="sp-description" href="{{ route('user.operator.user.ticket', ticket.user_id) }}">
-        {{ Lang.get('ticket.recent_tickets') }}
-    </a>
+    {% if auth_user().hasPermission('view.user') %}
+        <a class="sp-description" href="{{ route('user.operator.user.ticket', ticket.user_id) }}">
+    {% endif %}
+    {{ Lang.get('ticket.recent_tickets') }}
+    {% if auth_user().hasPermission('view.user') %}
+        </a>
+    {% endif %}
 
     <ul class="sp:ps-0 sp:mt-1 sp:list-none">
         {% for userTicket in userTickets %}
@@ -139,9 +149,13 @@
 {% if not ticket.internal and organisationTickets.count() %}
     <hr />
 
-    <a class="sp-description" href="{{ route('user.operator.organisation.ticket', ticket.user.organisation_id) }}">
-        {{ Lang.get('ticket.organisation_tickets') }}
-    </a>
+    {% if auth_user().hasPermission('view.organisation') %}
+        <a class="sp-description" href="{{ route('user.operator.organisation.ticket', ticket.user.organisation_id) }}">
+    {% endif %}
+    {{ Lang.get('ticket.organisation_tickets') }}
+    {% if auth_user().hasPermission('view.organisation') %}
+        </a>
+    {% endif %}
 
     <ul class="sp:ps-0 sp:mt-1 sp:list-none">
         {% for organisationTicket in organisationTickets %}

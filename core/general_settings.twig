@@ -138,7 +138,7 @@
             </div>
         </div>
 
-        {% include 'operator.' ~ template ~ '.core.forms.smtp_tab' with {'record': fields, 'email_method': record.email_method} %}
+        {% include 'operator.' ~ template ~ '.core.forms.smtp_tab' with {'record': fields, 'email_method': record.email_method, 'validateSmtpUrl': route('core.operator.generalsetting.validatesmtp')} %}
 
     </div>
 
@@ -369,10 +369,10 @@
         });
 
         $(function () {
-            tippy('.copy', {content: '{{ Lang.get('general.copy') }}'});
+            tippy('.copy', {content: '{{ Lang.get('general.copy')|e('js') }}'});
             const copiedTippy = tippy('.copy', {
                 trigger: 'manual',
-                'content': '{{ Lang.get('general.copied') }}'
+                'content': '{{ Lang.get('general.copied')|e('js') }}'
             })[0];
 
             const $tabSimpleAuth = $('#tabSimpleAuth');
@@ -415,7 +415,7 @@
                     const self = $(this);
                     Swal.fire({
                         title: Lang.get('messages.are_you_sure'),
-                        html: '{{ Lang.get('core.change_simpleauth_key') }}',
+                        html: '{{ Lang.get('core.change_simpleauth_key')|e('js') }}',
                         icon: "warning",
                         showCancelButton: true,
                         confirmButtonColor: "#e74c3c",

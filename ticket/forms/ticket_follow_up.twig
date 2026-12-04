@@ -10,13 +10,13 @@
                 <label class="sp:inline-block sp:me-2">{{ form_radio('date_type', 0, true) }} {{ Lang.get('ticket.exact_date_time') }}</label>
                 <label class="sp:inline-block">{{ form_radio('date_type', 1) }} {{ Lang.get('ticket.time_from_now') }}</label>
                 <div class="followup-exact sp:mt-2">
-                    <div class="sp:block sp:xs:inline-block">
+                    <div class="sp:block sp:@xs:inline-block">
                         {{ form_text('followup_date', followup|default is not empty
                                 ? timeWithOffset(followup.time, false)|date(Config.get('settings.date_format'))
                                 : "now"|date(Config.get('settings.date_format'), getTimezone()),
                             {'class': 'datepicker sp:w-40', 'placeholder': '&#xf073;'}) }}
                     </div>
-                    <div class="sp:block sp:mt-2 sp:xs:inline-block sp:xs:mt-0">
+                    <div class="sp:block sp:mt-2 sp:@xs:inline-block sp:@xs:mt-0">
                         {{ form_text('followup_time', followup|default is not empty
                                 ? timeWithOffset(followup.time, false)|date(Config.get('settings.time_format'))
                                 : "now"|date(Config.get('settings.time_format'), getTimezone()),

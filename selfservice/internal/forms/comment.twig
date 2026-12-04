@@ -1,11 +1,9 @@
 {% if article.comments is not empty %}
-    {{ form_open({'route': 'selfservice.operator.internal.comment', 'method': 'post', 'class': 'add-comment validate with-comments'}) }}
+    {{ form_open({'url': route('selfservice.operator.internal.comment', article_route), 'method': 'post', 'class': 'add-comment validate with-comments'}) }}
 {% else %}
-    {{ form_open({'route': 'selfservice.operator.internal.comment', 'method': 'post', 'class': 'add-comment validate'}) }}
+    {{ form_open({'url': route('selfservice.operator.internal.comment', article_route), 'method': 'post', 'class': 'add-comment validate'}) }}
 {% endif %}
 
-    {{ form_hidden('article_id', article['id']) }}
-    {{ form_hidden('type_id', type) }}
     {{ form_hidden('parent_id') }}
 
     <p class="sp-replying-to sp-description sp:hidden">

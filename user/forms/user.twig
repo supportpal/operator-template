@@ -17,7 +17,7 @@
 
 {% block precontent %}
 
-    {% if record.exists and not operator and (auth_user().hasPermission('create.ticket') or auth_user().hasPermission('update.user') or auth_user().hasPermission('delete.user')) %}
+    {% if record.exists and not operator and (auth_user().hasPermission('create.ticket') or auth_user().hasPermission('update.user_merge') or auth_user().hasPermission('delete.user')) %}
         <div class="sp-quick-actions">
             <ul>
                 <li class="sp-action-group">
@@ -27,7 +27,7 @@
                             <i class="fa-solid fa-plus"></i>&nbsp; {{ Lang.get('ticket.open_new') }}
                         </a>
                     {% endif %}
-                    {% if auth_user().hasPermission('update.user') %}
+                    {% if auth_user().hasPermission('update.user_merge') %}
                         <button class="sp-action merge-user" title="{{ Lang.get('user.merge_users') }}">
                             <i class="fa-solid fa-code-merge"></i>
                         </button>
@@ -56,7 +56,7 @@
         {% include 'operator.' ~ template ~ '.user.forms.user_tabs' %}
 
         <div id="tabProfile" class="sp-tab-content">
-            {{ form_model(record, {'route': ['user.operator.user.update', record.id], 'method': 'PUT', 'files': true, 'class': 'edit-user validate'}) }}
+            {{ form_model(record, {'route': ['user.operator.user.update', record.id], 'method': 'PUT', 'files': true, 'class': 'validate', 'readonly': not auth_user().hasPermission('update.user')}) }}
     {% else %}
         {{ form_open({'route': 'user.operator.user.store', 'files': true, 'class': 'validate'}) }}
     {% endif %}
@@ -78,18 +78,24 @@
                                             <span class="sp-filename sp-truncate-middle" data-truncate="{{ userExport.export.upload.filename }}">{{ userExport.export.upload.filename }}</span>
                                         </a>
 
-                                        <div class="sp-delete-attachment"
-                                             data-url="{{ route('core.operator.export.destroy', userExport.export.upload_hash) }}"
-                                             title="{{ Lang.get('general.delete') }}">
-                                            <i class="fa-solid fa-times sp:text-white"></i>
-                                        </div>
+                                        {% if not form_is_readonly() %}
+                                            <div class="sp-delete-attachment"
+                                                 data-url="{{ route('core.operator.export.destroy', userExport.export.upload_hash) }}"
+                                                 title="{{ Lang.get('general.delete') }}">
+                                                <i class="fa-solid fa-times sp:text-white"></i>
+                                            </div>
+                                        {% endif %}
                                     </li>
                                 {% endfor %}
                             </ul>
+                        {% elseif form_is_readonly() %}
+                            {{ Lang.get('general.na') }}
                         {% endif %}
 
-                        <button class="export-user" type="button">{{ Lang.get('core.export_data') }}</button>
-                        <div class="sp-description">{{ Lang.get("core.export_data_desc") }}</div>
+                        {% if not form_is_readonly() %}
+                            <button class="export-user" type="button">{{ Lang.get('core.export_data') }}</button>
+                            <div class="sp-description">{{ Lang.get("core.export_data_desc") }}</div>
+                        {% endif %}
 
                         <div class="sp-alert sp-alert-info sp-alert-bottom sp:hidden export-scheduled">
                             {{ Lang.get('core.export_data_scheduled') }}
@@ -125,9 +131,11 @@
             </div>
         {% endif %}
 
-        <div class="sp-form-button">
-            {{ form_submit(Lang.choice('general.submit', 1)) }}
-        </div>
+        {% if not form_is_readonly() %}
+            <div class="sp-form-button">
+                {{ form_submit(Lang.choice('general.submit', 1)) }}
+            </div>
+        {% endif %}
 
     {{ form_close() }}
 
@@ -214,11 +222,12 @@
                 valueField: 'id',
                 labelField: 'name',
                 searchField: 'name',
-                create: true,
-                placeholder: "{{ Lang.get('user.select_or_new_organisation') }}",
+                // Creating an organisation needs the add permission, and choosing an existing one needs edit.
+                create: {{ auth_user().hasPermission('create.organisation') ? 'true' : 'false' }},
+                placeholder: "{{ (auth_user().hasPermission('create.organisation') ? Lang.get('user.select_or_new_organisation') : Lang.get('user.search_for_organisation'))|e('js') }}",
                 allowEmptyOption: true,
                 load: function(query, callback) {
-                    if (!query.length) return callback();
+                    if (!query.length || {{ auth_user().hasPermission('update.organisation') ? 'false' : 'true' }}) return callback();
                     $.ajax({
                         url: "{{ route('user.organisation.search') }}",
                         type: 'GET',
@@ -356,7 +365,7 @@
             {% if record.exists and not operator %}
                 // Delete user button
                 $('.delete-user').on('click', function() {
-                    var section = '{{ Lang.choice('user.user', 1) }}',
+                    var section = '{{ Lang.choice('user.user', 1)|e('js') }}',
                         name = $('input[name=email]').val(),
                         relations = {{ relations|json_encode|raw }};
 
@@ -388,7 +397,7 @@
                     const mergeEmail = $('<div/>').text('{{ record.email|e('js') }}').html();
 
                     Swal.fire({
-                        title: '{{ Lang.get('user.merge_users') }}',
+                        title: '{{ Lang.get('user.merge_users')|e('js') }}',
                         html: '<div>'
                             + '<div class="sp-alert sp-alert-warning sp:text-start">'
                                 + '<i class="fa-solid fa-exclamation-triangle" aria-hidden="true"></i> &nbsp;'
@@ -402,7 +411,7 @@
                             + '<label>{{ Lang.get('user.merge_user_into') }}</label>'
                             + '<select id="swal2-merge-select"><option></option></select>'
                             + '</div>',
-                        confirmButtonText: '{{ Lang.get('general.merge') }}',
+                        confirmButtonText: '{{ Lang.get('general.merge')|e('js') }}',
                         showCancelButton: true,
                         didOpen: function () {
                             $(Swal.getHtmlContainer().querySelector('#swal2-merge-select')).selectize({
@@ -485,7 +494,7 @@
 
                     // Show the alert
                     Swal.fire({
-                        title: '{{ Lang.get("core.export_data") }}',
+                        title: '{{ Lang.get("core.export_data")|e('js') }}',
                         html: '<p class="sp:mt-0">{{ Lang.get("core.export_data_select") }}</p>'
                             + '<form class="export-form" style="text-align: left;">'
                             + '<div class="row">'
@@ -509,7 +518,7 @@
                             + '</div></div>',
                         showCancelButton: true,
                         confirmButtonColor: "#3B91CE",
-                        confirmButtonText: "{{ Lang.get('general.generate') }}",
+                        confirmButtonText: "{{ Lang.get('general.generate')|e('js') }}",
                         showLoaderOnConfirm: true,
                         preConfirm: function () {
                             var params = {
@@ -549,17 +558,17 @@
 
                     // Show the alert
                     Swal.fire({
-                        title: Lang.get('messages.delete_record', {record: "{{ Lang.choice('general.export', 1) }}"}),
+                        title: Lang.get('messages.delete_record', {record: "{{ Lang.choice('general.export', 1)|e('js') }}"}),
                         html: '<div style="text-align: left">'
                                 + '<div class="sp-alert sp-alert-warning">'
                                     + '<i class="fa-solid fa-exclamation-triangle" aria-hidden="true"></i> &nbsp;'
                                     + Lang.get('messages.cannot_be_undone')
                                 + '</div>'
-                                + Lang.get('messages.warn_delete', {name: name, record: "{{ Lang.choice('general.export', 1) }}"})
+                                + Lang.get('messages.warn_delete', {name: name, record: "{{ Lang.choice('general.export', 1)|e('js') }}"})
                             + '</div>',
                         showCancelButton: true,
                         confirmButtonColor: "#e74c3c",
-                        confirmButtonText: Lang.get('messages.delete_confirm', {record: "{{ Lang.choice('general.export', 1) }}"}),
+                        confirmButtonText: Lang.get('messages.delete_confirm', {record: "{{ Lang.choice('general.export', 1)|e('js') }}"}),
                         width: 550,
                         showLoaderOnConfirm: true,
                         preConfirm: function () {
@@ -572,7 +581,7 @@
                                     throw new Error(response.statusText);
                                 })
                                 .catch(function () {
-                                    Swal.showValidationMessage(Lang.get('messages.error_deleted', {'item': "{{ Lang.choice('general.export', 1) }}"}));
+                                    Swal.showValidationMessage(Lang.get('messages.error_deleted', {'item': "{{ Lang.choice('general.export', 1)|e('js') }}"}));
                                 });
                         },
                         allowOutsideClick: function () {
@@ -591,7 +600,7 @@
                             // Show success message
                             Swal.fire(
                                 Lang.get('messages.deleted'),
-                                Lang.get('messages.success_deleted', {'item': "{{ Lang.choice('general.export', 1) }}"}),
+                                Lang.get('messages.success_deleted', {'item': "{{ Lang.choice('general.export', 1)|e('js') }}"}),
                                 'success'
                             );
                         }
@@ -599,85 +608,10 @@
                 });
             {% endif %}
 
-            // If on edit page and in 'show' mode (no update permission)
-            {% if record|default is not empty and record.exists
-                and not auth_user().hasPermission('update.user') %}
-                // Hide password fields
-                $('.password-field').hide();
-                $('.reset-password').parents('.form-row').hide();
-
-                // Convert input fields to plain text
-                $('.edit-user :input').not('[type=hidden], textarea').replaceWith(function() {
-                    var value = $(this).val();
-
-                    // Checkboxes
-                    if ($(this).is('[type=checkbox]')) {
-                        if ($(this).parents('.input-group').length) {
-                            if ($(this).is(':checked')) {
-                                return '<span></span>';
-                            } else {
-                                $(this).parent().add($(this).parent().next()).remove();
-                                return;
-                            }
-                        } else {
-                            value = $(this).is(':checked') ? Lang.get('general.yes') : Lang.get('general.no');
-                        }
-                    }
-
-                    // Dropdowns
-                    if ($(this).is('select')) {
-                        if (value != '') {
-                            value = $.map(
-                                $(this).find('option:selected'),
-                                function(element) { return $(element).text(); }
-                            ).join(', ');
-                        } else {
-                            value = 'None';
-                        }
-                    }
-
-                    // Radio buttons
-                    if ($(this).is('[type=radio]')) {
-                        if ($(this).is(':checked')) {
-                            return '<span></span>';
-                        } else {
-                            $(this).parent().add($(this).parent().next()).remove();
-                            return;
-                        }
-                    }
-
-                    // Buttons, Files and Submits
-                    if ($(this).is('[type=file]') || $(this).is('[type=submit]') || $(this).is('button')) {
-                        return '<span></span>';
-                    }
-
-                    // Text/textarea fields
-                    if (value == '') {
-                        value = Lang.get('general.na');
-                    }
-
-                    // Set as text, the value is user input.
-                    return $('<span>').text(value);
-                });
-
-                // For checklists and radio fields, if there are none selected
-                $('.input-group:not(:has(label))').append('<span>' + Lang.get('general.none') + '</span>');
-
-                // Make any TinyMCE editors readonly
-                if (typeof tinymce !== 'undefined') {
-                    tinymce.get().forEach(function (editor) {
-                        editor.mode.set('readonly');
-                    });
-                }
-
-                // Hide tom-select boxes
-                $('.ts-control').remove();
-            {% endif %}
-
             // Only applies when creating a user as the brand can be changed
             {% if not record.exists %}
                 // Brand and custom fields membership assignment
-                var brandCustomFields = JSON.parse('{{ brandCustomFields|raw }}');
+                var brandCustomFields = JSON.parse('{{ brandCustomFields|e('js') }}');
 
                 // Change the custom fields to show when the brand is changed
                 $(':input[name="brand_id"]').on('change', function() {

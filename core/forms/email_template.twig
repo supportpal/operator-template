@@ -128,8 +128,8 @@
                 const codemirror = sourceCode.codemirror();
 
                 Swal.fire({
-                    title: "{{ Lang.get('general.reset') }}",
-                    html: "{{ Lang.get('core.reset_email_template') }}",
+                    title: "{{ Lang.get('general.reset')|e('js') }}",
+                    html: "{{ Lang.get('core.reset_email_template')|e('js') }}",
                     showCloseButton: true,
                     showConfirmButton: true,
                     showCancelButton: true,

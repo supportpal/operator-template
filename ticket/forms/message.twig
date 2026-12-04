@@ -69,7 +69,8 @@
                             <div class="reply-all sp:flex-none sp:inline-block {{ ticket.isCcAllowed() ? 'reply-all-permitted' : '' }}"
                                     {% if not ticket.isCcAllowed() or (organisationEmails is empty and ticket.cc is empty) %}style="display: none"{% endif %}>
                                 <div class="sp-dropdown-container">
-                                    <a class="sp-action sp-button sp-button-sm sp:p-1 sp:px-2 sp:m-1 sp:me-0">
+                                    <a class="sp-action sp-button sp-button-sm sp:p-1 sp:px-2 sp:m-1 sp:me-0"
+                                       title="{{ Lang.get('ticket.reply_all') }}">
                                         <i class="sp-icon fa-solid fa-reply-all" aria-hidden="true"></i>
                                         <i class="fa-solid fa-chevron-down sp:text-secondary sp:text-xs"></i>
                                     </a>
@@ -92,8 +93,9 @@
                                 </div>
                             </div>
                             <div class="sp:grow sp:overflow-hidden">
-                                <div class="sp-simplified-recipients sp:p-2 sp:px-3 sp:cursor-pointer sp:sm:flex sp:sm:items-baseline sp:sm:gap-x-2">
-                                    <div class="sp:flex-none">
+                                <div class="sp-simplified-recipients sp:p-2 sp:px-3 sp:cursor-pointer sp:@xs:flex sp:@xs:items-baseline sp:@xs:gap-x-2"
+                                     title="{{ Lang.get('ticket.edit_recipients') }}">
+                                    <div class="sp:@xs:min-w-0 sp:@xs:truncate">
                                         <span class="sp:text-secondary">{{ Lang.get('ticket.to') }}:</span>
                                         <span class="sp-reply-recipients">{{ toEmails.join(', ') }}</span>
                                     </div>
@@ -122,7 +124,11 @@
                                             <div class="sp:table-row cc-emails">
                                                 <div class="sp:table-cell">{{ Lang.get('ticket.cc') }}</div>
                                                 <div class="sp:table-cell">
-                                                    <select name="cc[]" multiple="multiple">
+                                                    {% set canUpdateCc = can_action_ticket(auth_user(), ticket, 'update.ticket_cc') %}
+                                                    {% if canUpdateCc %}
+                                                        {{ form_hidden('update_cc', 1) }}
+                                                    {% endif %}
+                                                    <select name="cc[]" multiple="multiple" {% if not canUpdateCc %}disabled="disabled"{% endif %}>
                                                         {% for email in organisationEmails %}
                                                             <option selected="selected" value='{{ email }}'
                                                                     data-data='{{ {'value': email, 'unremovable': true}|json_encode(constant('JSON_FORCE_OBJECT')) }}'>
@@ -239,7 +245,8 @@
                     </div>
                 </div>
 
-                <div class="sp-recipients-summary sp:px-2 sp:pb-1 sp:text-secondary sp:hover:text-primary sp:cursor-pointer sp:truncate  sp:hover:text-primary">
+                <div class="sp-recipients-summary sp:px-2 sp:pb-1 sp:text-secondary sp:hover:text-primary sp:cursor-pointer sp:truncate"
+                     title="{{ Lang.get('ticket.edit_recipients_subject') }}">
                     <span class="sp-summary-item sp-summary-from"
                           data-label="{{ Lang.get('ticket.from') }}" data-source="select[name='from_address']"></span>
                     <span class="sp-summary-item sp-summary-cc"

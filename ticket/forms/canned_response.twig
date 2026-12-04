@@ -151,13 +151,13 @@
 
         $(document).ready(function() {
             // WYSIWYG editor options.
-            opts = {
+            opts = $.fn.editor.withImages({
                 mergefields_tickets: true,
                 mergefields_organisations: {{ Config.get('settings.organisations_enabled') ? "true" : "false" }},
                 mergefields_canned_responses: false,
                 plugins: $.fn.editor.defaults.plugins.concat(['mergefields']),
                 toolbar: $.fn.editor.defaults.toolbar + ' | mergefields',
-            };
+            });
 
             $('div.section-items textarea').editor(opts);
 

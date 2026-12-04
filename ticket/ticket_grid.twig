@@ -23,19 +23,19 @@
                     <a href="{{ route('ticket.operator.ticket.createStep1', (record.formatted_name is not null ? {'user': record.id} : {})) }}"
                        class="sp-action sp-button" id="openNewTicket">
                         <i class="fa-solid fa-plus"></i>
-                        <span class="sp:hidden sp:xs:inline">&nbsp; {{ Lang.get('general.add') }}</span>
+                        <span class="sp:hidden sp:@xs:inline">&nbsp; {{ Lang.get('general.add') }}</span>
                     </a>
                 {% endif %}
                 <button class="sp-action sp:inline-block sp-filter-results">
                     <i class="fa-solid fa-filter"></i>
-                    <span class="sp:hidden sp:xs:inline">&nbsp; {{ Lang.get('general.filter') }}</span>
+                    <span class="sp:hidden sp:@xs:inline">&nbsp; {{ Lang.get('general.filter') }}</span>
                 </button>
             </li>
 
             {% if trashed_only %}
-                {% if auth_user().hasPermission('update.ticket|delete.ticket') %}
+                {% if auth_user().hasPermission('update.ticket_restore|delete.ticket') %}
                     <li class="sp-action-group sp-grid-actions sp:hidden">
-                        {% if (auth_user().hasPermission('update.ticket')) %}
+                        {% if (auth_user().hasPermission('update.ticket_restore')) %}
                             <button class="sp-action restore-ticket" disabled="disabled" title="{{ Lang.get('general.restore') }}">
                                 <i class="fa-solid fa-undo"></i>
                             </button>
@@ -48,9 +48,9 @@
                     </li>
                 {% endif %}
             {% else %}
-                {% if auth_user().hasPermission('update.ticket|delete.ticket_trash') %}
-                    {% if auth_user().hasPermission('update.ticket') %}
-                        <li class="sp-action-group sp-grid-actions sp:hidden">
+                {% if auth_user().hasPermission('update.ticket_department|update.ticket_status|update.ticket_priority') %}
+                    <li class="sp-action-group sp-grid-actions sp:hidden">
+                        {% if auth_user().hasPermission('update.ticket_department') %}
                             <div class="sp-dropdown-container">
                                 <button class="sp-action sp-has-selectize" title="{{ Lang.get('ticket.change_department') }}">
                                     <i class="fa-solid fa-folder"></i>
@@ -72,6 +72,8 @@
                                     </div>
                                 </div>
                             </div>
+                        {% endif %}
+                        {% if auth_user().hasPermission('update.ticket_status') %}
                             <div class="sp-dropdown-container">
                                 <button class="sp-action sp-has-selectize" title="{{ Lang.get('ticket.change_status') }}">
                                     <i class="fa-solid fa-circle"></i>
@@ -81,64 +83,77 @@
                                         <select name="status">
                                             <option value="">{{ Lang.get('ticket.change_status') }}...</option>
                                             {% for status in obj_statuses %}
+                                                {# Setting the resolved status closes the ticket, which has its own permission. #}
+                                                {% if status.id != Config.get('settings.default_resolved_status') or auth_user().hasPermission('update.ticket_close') %}
                                                 <option value="{{ status.id }}" data-data='{{ status|json_encode(constant('JSON_FORCE_OBJECT')) }}'>
                                                     {{ status['name'] }}
+                                                </option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if obj_priorities.count() > 1 and auth_user().hasPermission('update.ticket_priority') %}
+                            <div class="sp-dropdown-container">
+                                <button class="sp-action sp-has-selectize" title="{{ Lang.get('ticket.change_priority') }}">
+                                    <i class="fa-solid fa-square-full"></i>
+                                </button>
+                                <div class="sp-dropdown sp:top-0 sp:mt-12">
+                                    <div>
+                                        <select name="priority">
+                                            <option value="">{{ Lang.get('ticket.change_priority') }}...</option>
+                                            {% for priority in obj_priorities %}
+                                                <option value="{{ priority.id }}" data-data='{{ priority|json_encode(constant('JSON_FORCE_OBJECT')) }}'>
+                                                    {{ priority.name }}
                                                 </option>
                                             {% endfor %}
                                         </select>
                                     </div>
                                 </div>
                             </div>
-                            {% if obj_priorities.count() > 1 %}
-                                <div class="sp-dropdown-container">
-                                    <button class="sp-action sp-has-selectize" title="{{ Lang.get('ticket.change_priority') }}">
-                                        <i class="fa-solid fa-square-full"></i>
-                                    </button>
-                                    <div class="sp-dropdown sp:top-0 sp:mt-12">
-                                        <div>
-                                            <select name="priority">
-                                                <option value="">{{ Lang.get('ticket.change_priority') }}...</option>
-                                                {% for priority in obj_priorities %}
-                                                    <option value="{{ priority.id }}" data-data='{{ priority|json_encode(constant('JSON_FORCE_OBJECT')) }}'>
-                                                        {{ priority.name }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-                        </li>
-                    {% endif %}
+                        {% endif %}
+                    </li>
+                {% endif %}
 
+                {% if auth_user().hasPermission('create.ticket_assignment|delete.ticket_assignment') or (total_tags > 0 and auth_user().hasPermission('update.ticket_tag')) %}
                     <li class="sp-action-group sp-grid-actions sp:hidden">
-                        <div class="sp-dropdown-container sp:xs:relative">
-                            <button class="sp-action" title="{{ Lang.get('ticket.assigned_operator') }}">
-                                <i class="fa-solid fa-user-tie"></i>
-                            </button>
-                            <div class="sp-dropdown sp:top-0 sp:start-0 sp:mt-12 sp:ms-1 sp:xs:start-auto sp:xs:end-0
-                                        sp:xs:me-0 sp:sm:start-0 sp:sm:ms-0">
-                                <div>
-                                    <select name="assign">
-                                        <option value="">{{ Lang.get('ticket.assign_operator') }}...</option>
-                                    </select>
+                        {% if auth_user().hasPermission('create.ticket_assignment|delete.ticket_assignment') %}
+                            <div class="sp-dropdown-container sp:@xs:relative">
+                                <button class="sp-action" title="{{ Lang.get('ticket.assigned_operator') }}">
+                                    <i class="fa-solid fa-user-tie"></i>
+                                </button>
+                                <div class="sp-dropdown sp:top-0 sp:start-0 sp:mt-12 sp:ms-1 sp:@xs:start-auto sp:@xs:end-0
+                                            sp:@xs:me-0 sp:@sm:start-0 sp:@sm:ms-0">
+                                    <div>
+                                        {% if auth_user().hasPermission('create.ticket_assignment') %}
+                                        <select name="assign">
+                                            <option value="">{{ Lang.get('ticket.assign_operator') }}...</option>
+                                        </select>
+                                        {% endif %}
 
-                                    <div class="sp-description sp:my-3 sp:border-b sp:border-secondary sp:text-center sp:leading-0">
-                                        <span class="sp:bg-primary sp:px-4">{{ Lang.get('general.or') }}</span>
+                                        {% if auth_user().hasPermission('create.ticket_assignment&delete.ticket_assignment') %}
+                                        <div class="sp-description sp:my-3 sp:border-b sp:border-secondary sp:text-center sp:leading-0">
+                                            <span class="sp:bg-primary sp:px-4">{{ Lang.get('general.or') }}</span>
+                                        </div>
+                                        {% endif %}
+
+                                        {% if auth_user().hasPermission('delete.ticket_assignment') %}
+                                        <select name="unassign">
+                                            <option value="">{{ Lang.get('ticket.unassign_operator') }}...</option>
+                                        </select>
+                                        {% endif %}
                                     </div>
-
-                                    <select name="unassign">
-                                        <option value="">{{ Lang.get('ticket.unassign_operator') }}...</option>
-                                    </select>
                                 </div>
                             </div>
-                        </div>
-                        {% if total_tags > 0 %}
+                        {% endif %}
+                        {% if total_tags > 0 and auth_user().hasPermission('update.ticket_tag') %}
                             <div class="sp-dropdown-container sp:relative">
                                 <button class="sp-action" title="{{ Lang.choice('ticket.tag', 2) }}">
                                     <i class="fa-solid fa-tags"></i>
                                 </button>
-                                <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:sm:start-0 sp:sm:ms-1 sp:sm:me-0">
+                                <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:@sm:start-0 sp:@sm:ms-1 sp:@sm:me-0">
                                     <div>
                                         <select name="tag"></select>
 
@@ -152,130 +167,155 @@
                             </div>
                         {% endif %}
                     </li>
+                {% endif %}
 
-                    {% if not obj_macros.isEmpty() %}
-                        <li class="sp-action-group sp-grid-actions sp:relative sp:hidden">
-                            <div class="sp-dropdown-container">
-                                <button class="sp-action" title="{{ Lang.choice('ticket.macro', 2) }}">
-                                    <i class="fa-solid fa-bolt-lightning"></i>
-                                </button>
-                                <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1 sp:sm:start-0 sp:sm:ms-1 sp:sm:me-0">
-                                    <ul class="sp:text-end sp:sm:text-start">
-                                        {% for macro in obj_macros %}
-                                            <li>
-                                                <a class="apply-macro" data-macro="{{ macro.id }}" data-description="{{ macro.description }}">
-                                                    {{ macro.name }}
-                                                </a>
-                                            </li>
-                                        {% endfor %}
-                                    </ul>
-                                </div>
-                            </div>
-                        </li>
-                    {% endif %}
-
-                    {% if auth_user().hasPermission('update.ticket|delete.ticket_trash') %}
+                {% if not obj_macros.isEmpty() and auth_user().hasPermission('update.ticket_macro') %}
                     <li class="sp-action-group sp-grid-actions sp:relative sp:hidden">
-                        {% if auth_user().hasPermission('update.ticket') %}
-                            <button class="sp-action reply-ticket sp:hidden sp:md:inline-block" disabled="disabled" title="{{ Lang.get('general.reply') }}">
+                        <div class="sp-dropdown-container">
+                            <button class="sp-action" title="{{ Lang.choice('ticket.macro', 2) }}">
+                                <i class="fa-solid fa-bolt-lightning"></i>
+                            </button>
+                            <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1 sp:@sm:start-0 sp:@sm:ms-1 sp:@sm:me-0">
+                                <ul class="sp:text-end sp:@sm:text-start">
+                                    {% for macro in obj_macros %}
+                                        <li>
+                                            <a class="apply-macro" data-macro="{{ macro.id }}" data-description="{{ macro.description }}">
+                                                {{ macro.name }}
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </li>
+                {% endif %}
+
+                {% set canTake = auth_user().hasPermission('create.ticket_assignment&delete.ticket_assignment') %}
+                {% if canTake or auth_user().hasPermission('create.ticket_reply|update.ticket_close|update.ticket_lock|delete.ticket_trash') %}
+                    <li class="sp-action-group sp-grid-actions sp:relative sp:hidden">
+                        {% if auth_user().hasPermission('create.ticket_reply') %}
+                            <button class="sp-action reply-ticket sp:hidden sp:@sm:inline-block" disabled="disabled" title="{{ Lang.get('general.reply') }}">
                                 <i class="fa-solid fa-reply"></i>
                             </button>
-                            <button class="sp-action take-ticket sp:hidden sp:md:inline-block" disabled="disabled" title="{{ Lang.get('ticket.take') }}">
+                        {% endif %}
+                        {% if canTake %}
+                            <button class="sp-action take-ticket sp:hidden sp:@sm:inline-block" disabled="disabled" title="{{ Lang.get('ticket.take') }}">
                                 <i class="fa-solid fa-hand"></i>
                             </button>
-                            <button class="sp-action close-ticket sp:pe-6 sp:hidden sp:md:inline-block"
+                        {% endif %}
+                        {% if auth_user().hasPermission('update.ticket_close') %}
+                            <button class="sp-action close-ticket sp:pe-6 sp:hidden sp:@sm:inline-block"
                                    title="{{ Lang.get('general.close') }}">
                             <i class="fa-solid fa-check"></i>
                             </button>
-                            <div class="close-ticket-options sp-dropdown-container sp:relative sp:hidden sp:md:inline-block">
+                        {% endif %}
+                        {% if auth_user().hasPermission('update.ticket_close|update.ticket_lock') %}
+                            <div class="close-ticket-options sp-dropdown-container sp:relative sp:hidden sp:@sm:inline-block">
                                 <button class="sp-action sp:w-5 sp:px-1 sp:-ms-5 sp:me-1">
                                     <i class="fa-solid fa-chevron-down fa-2xs"></i>
                                 </button>
                                 <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:me-1">
                                     <ul class="sp:text-end">
+                                        {% if auth_user().hasPermission('update.ticket_close') %}
                                         <li class="close-ticket">
                                             <a>{{ Lang.get('general.close') }}</a>
                                         </li>
                                         <li class="close-ticket-without-notification">
                                             <a>{{ Lang.get('ticket.close_without_notify') }}</a>
                                         </li>
+                                        {% endif %}
+                                        {% if auth_user().hasPermission('update.ticket_lock') %}
                                         <li class="lock-ticket">
                                             <a>{{ Lang.get('ticket.close_and_lock') }}</a>
                                         </li>
+                                        {% endif %}
                                     </ul>
                                 </div>
                             </div>
                         {% endif %}
+
                         {% if auth_user().hasPermission('delete.ticket_trash') %}
-                            <button class="sp-action delete-ticket sp:hidden sp:md:inline-block" disabled="disabled" title="{{ Lang.get('general.move_to_trash') }}">
+                            <button class="sp-action delete-ticket sp:hidden sp:@sm:inline-block" disabled="disabled" title="{{ Lang.get('general.move_to_trash') }}">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         {% endif %}
                     </li>
-                    {% endif %}
-                    <li class="sp-action-group sp-grid-actions sp:relative sp:hidden">
-                        <div class="sp-dropdown-container">
-                            <button class="sp-action">
-                                <i class="fa-solid fa-ellipsis-v"></i>
-                            </button>
-                            <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:md:end-auto">
-                                <ul class="sp:text-end sp:md:text-start">
-                                    {% if auth_user().hasPermission('update.ticket') %}
-                                        <li class="reply-ticket sp:md:hidden">
-                                            <a>{{ Lang.get('general.reply') }}</a>
-                                        </li>
-                                        <li class="take-ticket sp:md:hidden">
-                                            <a>{{ Lang.get('ticket.take') }}</a>
-                                        </li>
-                                        <li class="close-ticket sp:md:hidden">
-                                            <a>{{ Lang.get('general.close') }}</a>
-                                        </li>
-                                        <li class="close-ticket-without-notification sp:md:hidden">
-                                            <a>{{ Lang.get('ticket.close_without_notify') }}</a>
-                                        </li>
-                                        <li class="lock-ticket sp:md:hidden">
-                                            <a>{{ Lang.get('ticket.close_and_lock') }}</a>
-                                        </li>
-                                        <li class="unlock-ticket">
-                                            <a>{{ Lang.get('ticket.unlock') }}</a>
-                                        </li>
-                                        <li class="watch-ticket">
-                                            <a>{{ Lang.get('ticket.watch') }}</a>
-                                        </li>
-                                        <li class="unwatch-ticket">
-                                            <a>{{ Lang.get('ticket.unwatch') }}</a>
-                                        </li>
-                                        <li class="link-ticket">
-                                            <a>{{ Lang.get('general.link') }}</a>
-                                        </li>
-                                        <li class="merge-ticket">
-                                            <a>{{ Lang.get('general.merge') }}</a>
-                                        </li>
-                                        <li class="unmerge-ticket">
-                                            <a>{{ Lang.get('ticket.unmerge') }}</a>
-                                        </li>
-                                    {% endif %}
-                                    {% if auth_user().hasPermission('delete.ticket_trash') %}
-                                        <li class="delete-ticket sp:md:hidden">
-                                            <a>{{ Lang.get('general.move_to_trash') }}</a>
-                                        </li>
-                                        <li class="block-ticket">
-                                            <a>{{ Lang.get('ticket.block_user') }}</a>
-                                        </li>
-                                    {% endif %}
-                                    {% if auth_user().hasPermission('update.ticket') %}
-                                        <li class="read-ticket">
-                                            <a>{{ Lang.get('ticket.mark_as_read') }}</a>
-                                        </li>
-                                        <li class="unread-ticket">
-                                            <a>{{ Lang.get('ticket.mark_as_unread') }}</a>
-                                        </li>
-                                    {% endif %}
-                                </ul>
-                            </div>
-                        </div>
-                    </li>
                 {% endif %}
+
+                <li class="sp-action-group sp-grid-actions sp:relative sp:hidden">
+                    <div class="sp-dropdown-container">
+                        <button class="sp-action">
+                            <i class="fa-solid fa-ellipsis-v"></i>
+                        </button>
+                        <div class="sp-dropdown sp:top-0 sp:end-0 sp:mt-12 sp:@sm:end-auto">
+                            <ul class="sp:text-end sp:@sm:text-start">
+                                {% if auth_user().hasPermission('create.ticket_reply') %}
+                                    <li class="reply-ticket sp:@sm:hidden">
+                                        <a>{{ Lang.get('general.reply') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if canTake %}
+                                    <li class="take-ticket sp:@sm:hidden">
+                                        <a>{{ Lang.get('ticket.take') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('update.ticket_close') %}
+                                    <li class="close-ticket sp:@sm:hidden">
+                                        <a>{{ Lang.get('general.close') }}</a>
+                                    </li>
+                                    <li class="close-ticket-without-notification sp:@sm:hidden">
+                                        <a>{{ Lang.get('ticket.close_without_notify') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('update.ticket_lock') %}
+                                    <li class="lock-ticket sp:@sm:hidden">
+                                        <a>{{ Lang.get('ticket.close_and_lock') }}</a>
+                                    </li>
+                                    <li class="unlock-ticket">
+                                        <a>{{ Lang.get('ticket.unlock') }}</a>
+                                    </li>
+                                {% endif %}
+                                <li class="watch-ticket">
+                                    <a>{{ Lang.get('ticket.watch') }}</a>
+                                </li>
+                                <li class="unwatch-ticket">
+                                    <a>{{ Lang.get('ticket.unwatch') }}</a>
+                                </li>
+                                {% if auth_user().hasPermission('create.ticket_link') %}
+                                    <li class="link-ticket">
+                                        <a>{{ Lang.get('general.link') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('create.ticket_merge') %}
+                                    <li class="merge-ticket">
+                                        <a>{{ Lang.get('general.merge') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('delete.ticket_merge') %}
+                                    <li class="unmerge-ticket">
+                                        <a>{{ Lang.get('ticket.unmerge') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('delete.ticket_trash') %}
+                                    <li class="delete-ticket sp:@sm:hidden">
+                                        <a>{{ Lang.get('general.move_to_trash') }}</a>
+                                    </li>
+                                {% endif %}
+                                {% if auth_user().hasPermission('delete.ticket_trash&create.spamrule') %}
+                                    <li class="block-ticket">
+                                        <a>{{ Lang.get('ticket.block_user') }}</a>
+                                    </li>
+                                {% endif %}
+                                <li class="read-ticket">
+                                    <a>{{ Lang.get('ticket.mark_as_read') }}</a>
+                                </li>
+                                <li class="unread-ticket">
+                                    <a>{{ Lang.get('ticket.mark_as_unread') }}</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
             {% endif %}
         </ul>
     </div>
@@ -486,7 +526,7 @@
                     title: Lang.get("ticket.mass_reply"),
                     html: '<form class="mass-reply sp:text-start">'
                         + '<div class="sp-alert sp-alert-error sp:hidden attachment"></div>'
-                        + '{{ form_editor("text") }}'
+                        + '{{ form_editor("text")|e('js') }}'
                         + '<div class="sp-attachment-details">'
                         + '    <input type="hidden" name="attachment[]" disabled="disabled" />'
                         + '</div>'
@@ -519,24 +559,34 @@
                         + '</label><br /><label>'
                         + '    {{ form_check("send_email_to_operators", 1) }}'
                         + '    ' + Lang.get("ticket.send_email_to_operators")
-                        + '</label><br /><label>'
+                        + '</label><br />'
+                        {# Taking ownership replaces anyone already assigned, so needs permission to unassign as well. #}
+                        {% if auth_user().hasPermission('create.ticket_assignment&delete.ticket_assignment') %}
+                        + '<label>'
                         + '    {{ form_check("take_ownership", 1) }}'
                         + '    ' + Lang.get("ticket.take_ownership")
                         + '</label><br />'
+                        {% endif %}
+                        {% if auth_user().hasPermission('update.ticket_status') %}
+                        {# Setting the resolved status closes the ticket, which has its own permission. #}
+                        {% set replyStatuses = auth_user().hasPermission('update.ticket_close')
+                            ? obj_statuses
+                            : obj_statuses.where('id', '!=', Config.get('settings.default_resolved_status')) %}
                         + '{{ form_label("to_status", Lang.get("ticket.set_status")) }} '
-                        + '{{ form_select("to_status", obj_statuses.pluck("name", "id")) }}'
+                        + '{{ form_select("to_status", replyStatuses.pluck("name", "id"))|e('js') }}'
+                        {% endif %}
                         + '</form>',
                     width: '800',
                     showCancelButton: true,
                     didOpen: function () {
                         var $textarea = $(Swal.getHtmlContainer()).find('.mass-reply textarea');
-                        $textarea.editor({
+                        $textarea.editor($.fn.editor.withImages({
                             setup: function (editor) {
                                 editor.on('init', function () {
                                     editor.focus();
                                 });
                             }
-                        });
+                        }));
                     },
                     showLoaderOnConfirm: true,
                     preConfirm: function () {
@@ -706,7 +756,7 @@
                 $(this).selectize(ajaxSelectizeConfig(
                     laroute.route('ticket.operator.ticket.operator_search'),
                     operatorSelectizeConfig({
-                        placeholder: (unassign ? '{{ Lang.get('ticket.unassign_operator') }}' : '{{ Lang.get('ticket.assign_operator') }}') + '...',
+                        placeholder: (unassign ? '{{ Lang.get('ticket.unassign_operator')|e('js') }}' : '{{ Lang.get('ticket.assign_operator')|e('js') }}') + '...',
                         onChange: function (value) {
                             if (value) {
                                 assignOperator(getSelectedRows(), value, unassign);
@@ -751,7 +801,7 @@
 
             $quickActions.on('dt.header.init', function (e, element) {
                 var html = '\
-<div class="sp-dropdown-container sp:hidden sp:md:inline-block">\
+<div class="sp-dropdown-container">\
     <button class="sp-action sp-grid-sorting-button" title="{{ Lang.get('general.sort_by') }}">\
         <i class="fa-solid fa-sort-amount-down-alt"></i>\
     </button>\
@@ -790,10 +840,10 @@
 
                 function select($item) {
                     var $sortDir = $item.find('.sp-grid-sort-dir'),
-                        title = "{{ Lang.get('general.ascending') }}",
+                        title = "{{ Lang.get('general.ascending')|e('js') }}",
                         icon  = "fa-arrow-up";
                     if ($item.data('direction') === 0) {
-                        title = "{{ Lang.get('general.descending') }}";
+                        title = "{{ Lang.get('general.descending')|e('js') }}";
                         icon  = "fa-arrow-down";
                     }
 

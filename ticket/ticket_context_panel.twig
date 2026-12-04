@@ -17,7 +17,7 @@
         </ul>
 
         <div id="tabTicket" class="sp-tab-content">
-            {% if feedback|default is not empty and feedback.rating|default is not empty %}
+            {% if feedback|default is not empty and feedback.rating|default is not empty and auth_user().hasPermission('view.ticket_feedback') %}
                 <div class="sp-alert sp:flex sp:items-center sp:gap-x-3 sp:mb-4 {% if feedback.fields_answered %}sp:cursor-pointer{% endif %}
                             {% if feedback.rating.value == '1' %}sp-alert-success{% elseif feedback.rating.value == '2' %}sp-alert-warning{% else %}sp-alert-error{% endif %}"
                      {% if feedback.fields_answered %}onclick="window.open('{{ route('ticket.operator.feedback.show', { id: feedback.id }) }}','width=800,height=600,scrollbars=yes');"{% endif %}>
@@ -44,7 +44,7 @@
                     <li>
                         <div class="sp-title">{{ Lang.choice('core.brand', 1) }}</div>
                         <div class="sp-detail">
-                            {% if can_update_ticket(auth_user(), ticket) and assignedBrands.count() > 1 %}
+                            {% if can_action_ticket(auth_user(), ticket, 'update.ticket_brand') and assignedBrands.count() > 1 %}
                                 <a class="sp-brand-name sp-detail-link" href="{{ route('ticket.operator.ticket.move', ticket.id) }}">
                                     {{ ticket.brand.name }}
                                 </a>
@@ -57,46 +57,59 @@
                 <li>
                     <div class="sp-title">{{ Lang.choice('ticket.department', 1) }}</div>
                     <div class="sp-detail">
-                        {{ form_select(
-                            'department',
-                            departments.pluck('name', 'id'),
-                            ticket.department_id,
-                            can_update_ticket(auth_user(), ticket) ? {} : {'disabled': 'disabled'}
-                        ) }}
-                    </div>
-                </li>
-                <li>
-                    <div class="sp:flex sp:-m-1">
-                        <div class="{% if priorities.count() > 1 %}sp:w-1/2{% else %}sp:w-full{% endif %} sp:p-1">
-                            <div class="sp-title">{{ Lang.choice('general.status', 1) }}</div>
-                            <div class="sp-detail">
-                                {{ form_select(
-                                    'status',
-                                    statuses.pluck('name', 'id'),
-                                    ticket.status_id,
-                                    can_update_ticket(auth_user(), ticket) ? {} : {'disabled': 'disabled'}
-                                ) }}
-                            </div>
-                        </div>
-                        {% if priorities.count() > 1 %}
-                            <div class="sp:w-1/2 sp:p-1">
-                                <div class="sp-title">{{ Lang.choice('ticket.priority', 1) }}</div>
-                                <div class="sp-detail">
-                                    {{ form_select(
-                                        'priority',
-                                        priorities.pluck('name', 'id'),
-                                        ticket.priority_id,
-                                        can_update_ticket(auth_user(), ticket) ? {} : {'disabled': 'disabled'}
-                                    ) }}
-                                </div>
-                            </div>
+                        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_department') %}
+                            {{ form_select('department', departments.pluck('name', 'id'), ticket.department_id) }}
+                        {% else %}
+                            <span class="sp-department-name">{{ ticket.department.name }}</span>
                         {% endif %}
                     </div>
                 </li>
-                {% if can_update_ticket(auth_user(), ticket) %}
+                <li>
+                    <div class="sp-title">{{ Lang.choice('general.status', 1) }}</div>
+                    <div class="sp-detail">
+                        {% set canClose = can_action_ticket(auth_user(), ticket, 'update.ticket_close') %}
+                        {% set canUpdateStatus = can_action_ticket(auth_user(), ticket, 'update.ticket_status') %}
+                        <select name="status"
+                                {% if not canUpdateStatus %}class="sp:hidden" disabled="disabled"{% endif %}>
+                            {% for status in statuses %}
+                                <option value="{{ status.id }}" data-icon="{{ status.icon_without_tooltip }}"
+                                        {% if status.id == ticket.status_id %}selected="selected"{% endif %}
+                                        {% if status.id == Config.get('settings.default_resolved_status') and not canClose %}disabled="disabled"{% endif %}>{{ status.name }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not canUpdateStatus %}
+                            <span class="sp-ticket-detail-text">
+                                {{- ticket.status.icon_without_tooltip|raw -}}
+                                <span class="sp:ms-2 sp:align-middle">{{ ticket.status.name }}</span>
+                            </span>
+                        {% endif %}
+                    </div>
+                </li>
+                {% if priorities.count() > 1 %}
                     <li>
-                        <div class="sp-title">{{ Lang.choice('ticket.tag', 2) }}</div>
+                        <div class="sp-title">{{ Lang.choice('ticket.priority', 1) }}</div>
                         <div class="sp-detail">
+                            {% set canUpdatePriority = can_action_ticket(auth_user(), ticket, 'update.ticket_priority') %}
+                            <select name="priority"
+                                    {% if not canUpdatePriority %}class="sp:hidden" disabled="disabled"{% endif %}>
+                                {% for priority in priorities %}
+                                    <option value="{{ priority.id }}" data-icon="{{ priority.icon_without_tooltip }}"
+                                            {% if priority.id == ticket.priority_id %}selected="selected"{% endif %}>{{ priority.name }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if not canUpdatePriority %}
+                                <span class="sp-ticket-detail-text">
+                                    {{- ticket.priority.icon_without_tooltip|raw -}}
+                                    <span class="sp:ms-2 sp:align-middle">{{ ticket.priority.name }}</span>
+                                </span>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endif %}
+                <li>
+                    <div class="sp-title">{{ Lang.choice('ticket.tag', 2) }}</div>
+                    <div class="sp-detail">
+                        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_tag') %}
                             <select class="assign-tags" name="tag[]" multiple="multiple">
                                 {% for tag in ticket.tags.sortBy('name') %}
                                     <option selected="selected" value='{{ tag.original_name }}' data-data='{{ tag|json_encode(constant('JSON_FORCE_OBJECT')) }}'>
@@ -104,26 +117,49 @@
                                     </option>
                                 {% endfor %}
                             </select>
-                        </div>
-                    </li>
-                    <li>
-                        <div class="sp-title">{{ Lang.get('ticket.assigned_operator') }}</div>
-                        <div class="sp-detail">
-                            <select id="assignOperator" name="operator[]" multiple="multiple">
+                        {% else %}
+                            <div class="sp-ticket-tags sp:flex sp:flex-wrap sp:gap-2 sp:mt-1">
+                                {% for tag in ticket.tags.sortBy('name') %}
+                                    <span class="sp-tag sp:mx-0 sp:font-normal" style="background-color: {{ tag.colour }}; color: {{ tag.colour_text }};">{{ tag.name }}</span>
+                                {% else %}
+                                    {{ Lang.get('general.none') }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </li>
+                {% set canAssign = can_action_ticket(auth_user(), ticket, 'create.ticket_assignment') %}
+                <li>
+                    <div class="sp-title">{{ Lang.get('ticket.assigned_operator') }}</div>
+                    <div class="sp-detail">
+                        {% if canAssign %}
+                            <select id="assignOperator" name="operator[]" multiple="multiple"
+                                    data-can-remove="{{ can_action_ticket(auth_user(), ticket, 'delete.ticket_assignment') ? '1' : '0' }}">
                                 {% for operator in ticket.assigned %}
                                     <option selected="selected" data-data='{{ operator|json_encode(constant('JSON_FORCE_OBJECT')) }}' value='{{ operator.id }}'>
                                         {{ operator.formatted_name }}
                                     </option>
                                 {% endfor %}
                             </select>
-                        </div>
-                    </li>
-                {% endif %}
+                        {% else %}
+                            <div class="sp-assigned-operators sp:flex sp:flex-col sp:gap-y-1">
+                                {% for operator in ticket.assigned %}
+                                    <span class="sp:flex sp:items-center sp:gap-x-2" data-id="{{ operator.id }}">
+                                        <img class="sp-avatar sp:max-w-5 sp:shrink-0" src="{{ operator.avatar_url }}" />
+                                        <span class="sp:truncate" title="{{ operator.formatted_name }}">{{ operator.formatted_name }}</span>
+                                    </span>
+                                {% else %}
+                                    {{ Lang.get('general.none') }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </li>
                 {% if slaplans %}
                     <li>
                         <div class="sp-title">{{ Lang.choice('ticket.sla_plan', 1) }}</div>
                         <div class="sp-detail">
-                            {% if can_update_ticket(auth_user(), ticket) %}
+                            {% if can_action_ticket(auth_user(), ticket, 'update.ticket_slaplan') %}
                                 <a class="edit-slaplan sp-detail-link">
                                     {% if ticket.sla_plan_id is not empty %}
                                         {{ ticket.slaplan.name }}
@@ -132,14 +168,16 @@
                                     {% endif %}
                                 </a>
                             {% else %}
-                                {% if ticket.sla_plan_id is not empty %}
-                                    {{ ticket.slaplan.name }}
-                                {% else %}
-                                    {{ Lang.get('general.none') }}
-                                {% endif %}
+                                <span class="sp-slaplan-name">
+                                    {% if ticket.sla_plan_id is not empty %}
+                                        {{ ticket.slaplan.name }}
+                                    {% else %}
+                                        {{ Lang.get('general.none') }}
+                                    {% endif %}
+                                </span>
                             {% endif %}
 
-                            <div class="update-slaplan sp:hidden">
+                            <div class="update-slaplan sp:hidden sp:mt-1">
                                 {{ form_select(
                                     'slaplan', [], null,
                                     {'class': 'sp:w-full', 'data-id': ticket.sla_plan_id|default is not empty ? ticket.sla_plan_id : 0}
@@ -148,16 +186,23 @@
                         </div>
                     </li>
                 {% endif %}
-                <li>
+                {% set canUpdateDueTime = can_action_ticket(auth_user(), ticket, 'update.ticket_slaplan') %}
+                {% set showReplyDueTime = canUpdateDueTime or ticket.duetimes.reply_due_time is not empty %}
+                {% set showResolveDueTime = canUpdateDueTime or ticket.duetimes.resolve_due_time is not empty %}
+                <li class="sp-duetimes {% if not showReplyDueTime and not showResolveDueTime %}sp:hidden{% endif %}">
                     <div class="sp-title">{{ Lang.get('ticket.due_time') }}</div>
                     <div class="sp-detail">
-                        <div>
-                            {% if can_update_ticket(auth_user(), ticket) %}
+                        <div class="sp-duetime-row {% if not showReplyDueTime %}sp:hidden{% endif %}">
+                            {% if canUpdateDueTime %}
                             <a class="edit-duetime sp-reply-duetime sp-detail-link">
+                            {% else %}
+                            <span class="sp-reply-duetime">
                             {% endif %}
                                 {{ format_due_time(ticket.duetimes.reply_due_time, false)|raw }}
-                            {% if can_update_ticket(auth_user(), ticket) %}
+                            {% if canUpdateDueTime %}
                             </a>
+                            {% else %}
+                            </span>
                             {% endif %}
 
                             <div class="update-duetime sp:hidden sp:my-2">
@@ -188,13 +233,17 @@
                             </div>
                         </div>
 
-                        <div>
-                            {% if can_update_ticket(auth_user(), ticket) %}
+                        <div class="sp-duetime-row {% if not showResolveDueTime %}sp:hidden{% endif %}">
+                            {% if canUpdateDueTime %}
                                 <a class="edit-duetime sp-resolve-duetime sp-detail-link">
+                            {% else %}
+                                <span class="sp-resolve-duetime">
                             {% endif %}
                                 {{ format_due_time(ticket.duetimes.resolve_due_time)|raw }}
-                            {% if can_update_ticket(auth_user(), ticket) %}
+                            {% if canUpdateDueTime %}
                                 </a>
+                            {% else %}
+                                </span>
                             {% endif %}
 
                             <div class="update-duetime sp:hidden sp:mt-2">
@@ -230,7 +279,7 @@
                         </div>
                     </div>
                 </li>
-                {% if can_update_ticket(auth_user(), ticket) or ticket.linked.count() > 0 %}
+                {% if auth_user().hasPermission('create.ticket_link|delete.ticket_link') or ticket.linked.count() > 0 %}
                     <li class="linked-tickets-list sp:pb-0 sp:mb-0">
                         {% include 'operator.' ~ template ~ '.ticket.ticket_linked' %}
                     </li>
@@ -250,10 +299,10 @@
                 <div>
                     <form>
                         <div class="customfields">
-                            {% include 'operator.' ~ template ~ '.forms.custom_fields' %}
+                            {% include 'operator.' ~ template ~ '.forms.custom_fields' with {'customfieldsReadonly': not can_action_ticket(auth_user(), ticket, 'update.ticket_customfield')} %}
                         </div>
 
-                        {% if can_update_ticket(auth_user(), ticket) %}
+                        {% if can_action_ticket(auth_user(), ticket, 'update.ticket_customfield') %}
                             <button class="save-fields sp-button-submit" type="button">{{ Lang.get('general.save') }}</button>
                         {% endif %}
                     </form>

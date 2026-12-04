@@ -14,11 +14,11 @@
             <li class="sp-action-group">
                 <button class="sp-action sp-filter-results">
                     <i class="fa-solid fa-filter"></i>
-                    <span class="sp:hidden sp:sm:inline">&nbsp;{{ Lang.get('general.filter') }}</span>
+                    <span class="sp:hidden sp:@sm:inline">&nbsp;{{ Lang.get('general.filter') }}</span>
                 </button>
                 <button class="sp-action sp-filter-datepicker">
                     <i class="fa-solid fa-calendar"></i>
-                    <span class="sp:hidden sp:xs:inline">
+                    <span class="sp:hidden sp:@xs:inline">
                         &nbsp;<span class="sp-filter-datepicker-text">{{ Lang.get('general.date') }}</span>
                     </span>
                 </button>
@@ -57,7 +57,7 @@
                 <label>{{ Lang.choice('general.event', 1) }}:</label>
                 <div>
                     <div class="sp:flex sp:items-center">
-                        <select id="filter_event" class="sp:grow sp:rounded-e-none" placeholder="{{ Lang.get('general.select_value') }}">
+                        <select id="filter_event" placeholder="{{ Lang.get('general.select_value') }}">
                             <option value=""></option>
                             {% for label, group in enum('App\\Modules\\Core\\Models\\ActivityLog\\ActivityLogEventGroup').all() %}
                             <optgroup label="{{ label }}">
@@ -76,7 +76,7 @@
                 <div>
                     <div class="sp:flex sp:items-center sp:flex-wrap">
                         <div class="sp:flex-none sp:min-w-40">
-                            <select id="filter_record" class="sp:rounded-e-none" placeholder="{{ Lang.get('general.select_value') }}">
+                            <select id="filter_record" placeholder="{{ Lang.get('general.select_value') }}">
                                 <option value=""></option>
                                 <option value="ticket.ticket">{{ Lang.choice('ticket.ticket', 1) }}</option>
                                 <option value="user.user">{{ Lang.choice('user.user', 1) }}</option>
@@ -84,13 +84,13 @@
                             </select>
                         </div>
                         <button type="button" class="yadcf-filter-reset-button sp:flex-none" title="{{ Lang.get('general.clear') }}"></button>
-                        <div class="filter_relid sp:grow sp:w-full sp:sm:w-auto sp:ml-2" style="display: none">
+                        <div class="filter_relid sp:grow sp:w-full sp:@md:w-auto sp:mt-2 sp:@md:mt-0 sp:@md:ms-2" style="display: none">
                             <select id="filter_ticket.ticket" disabled="disabled"></select>
                         </div>
-                        <div class="filter_relid sp:grow sp:w-full sp:sm:w-auto sp:ml-2" style="display: none">
+                        <div class="filter_relid sp:grow sp:w-full sp:@md:w-auto sp:mt-2 sp:@md:mt-0 sp:@md:ms-2" style="display: none">
                             <select id="filter_user.user" disabled="disabled"></select>
                         </div>
-                        <div class="filter_relid sp:grow sp:w-full sp:sm:w-auto sp:ml-2" style="display: none">
+                        <div class="filter_relid sp:grow sp:w-full sp:@md:w-auto sp:mt-2 sp:@md:mt-0 sp:@md:ms-2" style="display: none">
                             <select id="filter_user.organisation" disabled="disabled"></select>
                         </div>
                     </div>
@@ -118,7 +118,7 @@
             oTable.yadcf([
                 {column_number: 1, filter_container_id: "filter_role"},
                 {column_number: 2, column_data_type: "text", filter_container_id: "filter_name", filter_type: "text", filter_delay: 500},
-                {column_number: 3, column_data_type: "text", filter_container_id: "filter_ip", filter_type: "text", filter_delay: 500, filter_default_label: '{{ Lang.get('general.enter_exact_ip') }}'},
+                {column_number: 3, column_data_type: "text", filter_container_id: "filter_ip", filter_type: "text", filter_delay: 500, filter_default_label: '{{ Lang.get('general.enter_exact_ip')|e('js') }}'},
             ]);
 
             const $ticketSelect = $('select#filter_ticket\\.ticket'),

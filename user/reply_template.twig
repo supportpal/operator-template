@@ -49,13 +49,13 @@
         var opts = {};
 
         $(function () {
-            opts = {
+            opts = $.fn.editor.withImages({
                 mergefields_tickets: {{ isModuleEnabled('Ticket') ? "true" : "false" }},
                 mergefields_organisations: {{ Config.get('settings.organisations_enabled', 1) ? "true" : "false" }},
                 plugins: $.fn.editor.defaults.plugins.concat(['mergefields', 'autosavecursor']),
                 toolbar: $.fn.editor.defaults.toolbar + ' | mergefields autosavecursor',
                 autosavecursor_show_cursor_marker: true,
-            };
+            });
 
             // Do not initialise editor on the dummy DOM element.
             $('div.section-items textarea').editor(opts);

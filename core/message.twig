@@ -44,7 +44,7 @@
             <div class="sp-form-row sp-form-full">
                 {{ form_label('to_user_id', Lang.get('core.send_to')) }}
                 <div class="sp-input-container">
-                    {{ form_select('to_user_id', operators) }}
+                    {{ form_select('to_user_id', []) }}
                 </div>
             </div>
 
@@ -76,7 +76,13 @@
 
     <script>
         $(document).ready(function() {
-            $('textarea').editor();
+            $('textarea').editor($.fn.editor.withImages());
+
+            // Operators are searched and paginated on demand, the list is preloaded when the field is focused.
+            $('select[name="to_user_id"]').selectize(ajaxSelectizeConfig(
+                laroute.route('core.operator.message.operator_search'),
+                operatorSelectizeConfig({ dropdownParent: 'body' })
+            ));
 
             $(document).on('click', '.sp-tabs li#Compose', function (e) {
                 tinymce.activeEditor.focus();

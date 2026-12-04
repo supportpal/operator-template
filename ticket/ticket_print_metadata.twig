@@ -1,4 +1,4 @@
-<div class="sp-title-description sp:ms-4 sp:xs:ms-0">
+<div class="sp-title-description sp:ms-4 sp:@xs:ms-0">
     {% if ticket.trashed() %}
         <span class="sp:me-2">
             <i class="fa-solid fa-trash" title="{{ Lang.get('general.trash') }}"></i>
@@ -9,32 +9,26 @@
         <span class="sp-tag sp:bg-red-600 sp:text-white sp:me-2">{{ Lang.get('ticket.internal') }}</span>
     {% endif %}
 
+    {{ ticket.isOpenedOnBehalfOf() ? Lang.get('ticket.on_behalf_of') : Lang.get('general.submitted_by') }}
+    {{ ticket.user.formatted_name }}
+    {% if ticket.user.organisation_id is not empty %}
+        ({{ ticket.user.organisation.name }})
+    {% endif %}
     {% if ticket.isOpenedOnBehalfOf() %}
-        {{ Lang.get('ticket.on_behalf_of') }}
-        <a href="{{ route('user.operator.user.edit', { 'id': ticket.user.id }) }}" target="_blank">{{ ticket.user.formatted_name }}</a>
-        {% if ticket.user.organisation_id is not empty %}
-            (<a href="{{ route('user.operator.organisation.edit', ticket.user.organisation_id) }}">{{ ticket.user.organisation.name }}</a>)
-        {% endif %}
         {{ Lang.get('general.by') }}
         {{ ticket.openedBy().formatted_name }}
-    {% else %}
-        {{ Lang.get('general.submitted_by') }}
-        <a href="{{ route('user.operator.user.edit', { 'id': ticket.user.id }) }}" target="_blank">{{ ticket.user.formatted_name }}</a>
-        {% if ticket.user.organisation_id is not empty %}
-            (<a href="{{ route('user.operator.organisation.edit', ticket.user.organisation_id) }}">{{ ticket.user.organisation.name }}</a>)
-        {% endif %}
     {% endif %}
     <span class="sp-channel-name">{{ Lang.get('ticket.via_channel', {'channel': ticket.channel.formatted_name}) }}</span>
 </div>
 
-<div class="sp-collapsible sp:flex sp:bg-tertiary sp:mb-1 sp:rounded-none sp:xs:rounded">
+<div class="sp-collapsible sp:flex sp:bg-tertiary sp:mb-1 sp:rounded-none sp:@xs:rounded">
     <h3 class="sp:grow sp:m-0">{{ Lang.get('ticket.ticket_details') }}</h3>
     <div class="sp-chevron sp:ms-3 sp:print:hidden">
         <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
     </div>
 </div>
 
-<div class="sp:p-6 sp:pb-1 sp:bg-primary sp:xs:rounded sp:print:px-0">
+<div class="sp:p-6 sp:pb-1 sp:bg-primary sp:@xs:rounded sp:print:px-0">
     <div class="sp-form-row">
         <label>{{ Lang.get('general.number') }}</label>
         <div class="sp-input-container">

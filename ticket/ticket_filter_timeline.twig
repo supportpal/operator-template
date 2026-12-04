@@ -1,4 +1,4 @@
-<div class="sp-filter-timeline sp-dropdown-container sp:flex-none sp:relative sp:font-normal sp:hidden sp:md:inline-block sp:print:hidden">
+<div class="sp-filter-timeline sp-dropdown-container sp:flex-none sp:relative sp:font-normal sp:hidden sp:@sm:inline-block sp:print:hidden">
     <button class="sp-action sp-button-sm" title="{{ Lang.get('ticket.filter_timeline') }}">
         <i class="fa-solid fa-filter"></i>
     </button>
@@ -19,7 +19,7 @@
                         and Config.get('settings.ticket_notes_position') == 1 %}
 
                     <li class="sp:px-3 sp:py-1.5 {% if noteOptionHidden %}sp:hidden{% endif %}">
-                        {{ form_check(option.value, 1, noteOptionHidden ? 1 : option in auth_user().opsettings.ticket_timeline_filtering) }} {{ option.name() }}
+                        <label>{{ form_check(option.value, 1, noteOptionHidden ? 1 : option in auth_user().opsettings.ticket_timeline_filtering) }} {{ option.name() }}</label>
                     </li>
                 {% endfor %}
             </div>
@@ -36,7 +36,7 @@
                 </li>
                 {% for option in enum('App\\Modules\\Ticket\\Models\\Enums\\TimelineEntry').logCases() %}
                     <li class="sp:px-3 sp:py-1.5">
-                        {{ form_check(option.value, 1, option in auth_user().opsettings.ticket_timeline_filtering) }} {{ option.name() }}
+                        <label>{{ form_check(option.value, 1, option in auth_user().opsettings.ticket_timeline_filtering) }} {{ option.name() }}</label>
                     </li>
                 {% endfor %}
             </div>

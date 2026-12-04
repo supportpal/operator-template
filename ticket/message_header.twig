@@ -70,35 +70,58 @@
     <div class="sp-message-actions sp:flex-none sp:group-[:not(.sp-message-collapsed):hover]:inline-block sp:-mx-2 sp:-my-1 sp:print:hidden
                 sp:pointer-fine:hidden sp:pointer-fine:absolute sp:pointer-fine:-top-1 sp:pointer-fine:end-3 sp:pointer-fine:px-3 sp:pointer-fine:py-1
                 sp:pointer-fine:m-0 sp:pointer-fine:bg-secondary sp:pointer-fine:border sp:pointer-fine:border-tertiary sp:pointer-fine:shadow sp:pointer-fine:rounded-full">
-        {% if canUpdateTicket is not defined %}
-            {% set canUpdateTicket = can_update_ticket(auth_user(), ticket) %}
+        {% if canEditMessage is not defined %}
+            {% set canEditMessage = can_action_message(auth_user(), ticket, message, 'update') %}
         {% endif %}
-        {% if canUpdateTicket %}
+        {% if canDeleteMessage is not defined %}
+            {% set canDeleteMessage = can_action_message(auth_user(), ticket, message, 'delete') %}
+        {% endif %}
+        {% if canSplitMessage is not defined %}
+            {% set canSplitMessage = can_action_ticket(auth_user(), ticket, 'update.ticket_split') %}
+        {% endif %}
+        {% if canPinMessage is not defined %}
+            {% set canPinMessage = can_action_ticket(auth_user(), ticket, 'update.ticket_pin') %}
+        {% endif %}
+        {% if canQuoteMessage is not defined %}
+            {% set canQuoteMessage = can_action_ticket(auth_user(), ticket, 'create.ticket_reply') %}
+        {% endif %}
+        {% if canForwardMessage is not defined %}
+            {% set canForwardMessage = can_action_ticket(auth_user(), ticket, 'create.ticket_forward') %}
+        {% endif %}
+        {% if canSplitMessage %}
             <span class="split-ticket sp:inline-block sp:p-1.5 sp:pe-0 sp:leading-0 sp:hidden">
                 {{ form_check('split', 1, false, {'data-id': message.id}) }}
             </span>
+        {% endif %}
 
-            <div class="sp:hidden sp:md:inline-block sp:pointer-coarse:hidden">
-                <button class="sp-action sp-button-sm quote-message" title="{{ Lang.get('core.quote') }}"
-                        data-id="{{ message.id }}">
-                    <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
-                </button><!--
-            --><button class="sp-action sp-button-sm pin-message {% if message.pinned %}sp:hidden{% endif %}"
-                       title="{{ Lang.get('ticket.pin') }}" data-id="{{ message.id }}"
-                       data-href="{{ route('ticket.operator.message.pin', {'id': message.id}) }}">
-                    <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
-                </button><!--
-            --><button class="sp-action sp-button-sm unpin-message {% if not message.pinned %}sp:hidden{% endif %}"
-                       title="{{ Lang.get('ticket.unpin') }}" data-id="{{ message.id }}"
-                       data-href="{{ route('ticket.operator.message.pin', {'id': message.id}) }}">
-                    <i class="fa-solid fa-thumbtack sp:text-yellow-600" aria-hidden="true"></i>
-                </button><!--
-            --><button class="sp-action sp-button-sm edit-button" title="{{ Lang.get('general.edit_item', {'item': Lang.choice('general.message', 1)}) }}"
-                       data-id="{{ message.id }}">
-                    <i class="fa-solid fa-edit" aria-hidden="true"></i>
-                </button>
+        {% if canQuoteMessage or canPinMessage or canEditMessage %}
+            <div class="sp:hidden sp:@sm:inline-block sp:pointer-coarse:hidden">
+                {%- if canQuoteMessage -%}
+                    <button class="sp-action sp-button-sm quote-message" title="{{ Lang.get('core.quote') }}"
+                            data-id="{{ message.id }}">
+                        <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
+                    </button>
+                {%- endif -%}
+                {%- if canPinMessage -%}
+                    <button class="sp-action sp-button-sm pin-message {% if message.pinned %}sp:hidden{% endif %}"
+                            title="{{ Lang.get('ticket.pin') }}" data-id="{{ message.id }}"
+                            data-href="{{ route('ticket.operator.message.pin', {'id': message.id}) }}">
+                        <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
+                    </button>
+                    {#--#}
+                    <button class="sp-action sp-button-sm unpin-message {% if not message.pinned %}sp:hidden{% endif %}"
+                            title="{{ Lang.get('ticket.unpin') }}" data-id="{{ message.id }}"
+                            data-href="{{ route('ticket.operator.message.pin', {'id': message.id}) }}">
+                        <i class="fa-solid fa-thumbtack sp:text-yellow-600" aria-hidden="true"></i>
+                    </button>
+                {%- endif -%}
+                {%- if canEditMessage -%}
+                    <button class="sp-action sp-button-sm edit-button" title="{{ Lang.get('general.edit_item', {'item': Lang.choice('general.message', 1)}) }}"
+                            data-id="{{ message.id }}">
+                        <i class="fa-solid fa-edit" aria-hidden="true"></i>
+                    </button>
+                {%- endif -%}
             </div>
-
         {% endif %}
 
         <div class="sp-dropdown-container">
@@ -107,14 +130,18 @@
             </button>
             <div class="sp-dropdown sp:end-0">
                 <ul class="sp:text-end">
-                    {% if canUpdateTicket %}
-                        <li class="sp:md:hidden sp:pointer-coarse:block">
+                    {% if canEditMessage %}
+                        <li class="sp:@sm:hidden sp:pointer-coarse:block">
                             <a class="edit-button">{{ Lang.get('general.edit_item', {'item': mb_strtolower(Lang.choice('general.message', 1))}) }}</a>
                         </li>
-                        <li class="sp:md:hidden sp:pointer-coarse:block">
+                    {% endif %}
+                    {% if canQuoteMessage %}
+                        <li class="sp:@sm:hidden sp:pointer-coarse:block">
                             <a class="quote-message" data-id="{{ message.id }}">{{ Lang.get('core.quote') }}</a>
                         </li>
-                        <li class="sp:md:hidden sp:pointer-coarse:block">
+                    {% endif %}
+                    {% if canPinMessage %}
+                        <li class="sp:@sm:hidden sp:pointer-coarse:block">
                             <a class="pin-message {% if message.pinned %}sp:hidden{% endif %}"
                                data-id="{{ message.id }}" data-href="{{ route('ticket.operator.message.pin', {'id': message.id}) }}">
                                 {{ Lang.get('ticket.pin') }}
@@ -134,7 +161,7 @@
                     <li>
                         <a class="link-message">{{ Lang.get('ticket.copy_link') }}</a>
                     </li>
-                    {% if canUpdateTicket %}
+                    {% if canForwardMessage %}
                         <li>
                             <a class="forward-message">{{ Lang.get('ticket.forward_message') }}</a>
                         </li>
@@ -142,14 +169,14 @@
                             <a class="forward-from-here">{{ Lang.get('ticket.forward_from_here') }}</a>
                         </li>
                     {% endif %}
-                    {% if canUpdateTicket or auth_user().hasPermission('create.ticket') %}
+                    {% if auth_user().hasPermission('create.ticket') %}
                         <li>
                             <a class="link-ticket" data-href="{{ route('ticket.operator.ticket.createStep1', {'link_message': message.id}) }}">
                                 {{ Lang.get('ticket.create_linked_ticket') }}
                             </a>
                         </li>
                     {% endif %}
-                    {% if canUpdateTicket %}
+                    {% if canDeleteMessage %}
                         <li>
                             <a class="delete-confirm" data-route="{{ route('ticket.operator.message.destroy', [ message.id ]) }}"
                                data-id="{{ message.id }}">

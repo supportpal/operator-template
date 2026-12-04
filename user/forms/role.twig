@@ -1,5 +1,9 @@
 {% extends parent_template %}
 
+{# Role 1 (System Administrator) always has every permission, so its permissions can't be changed. #}
+{% set locked = record|default is not empty and record.exists and record.id == 1 %}
+{% set checkAttrs = locked ? {'disabled': 'disabled'} : {} %}
+
 {% block sidebar %}
     {% include 'operator.' ~ template ~ '.settings_sidebar' %}
 {% endblock %}
@@ -43,93 +47,208 @@
                 </div>
             </div>
 
-            <div class="sp-form-row">
-                {{ form_label('operator', Lang.get('general.permissions')) }}
-                <div class="sp-input-container sp-input-group role-options">
-                    <div class="sp-description">
-                        <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
-                        &nbsp;|&nbsp;
-                        <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+        </div>
+
+        <h2 class="sp:mb-3">{{ Lang.get('general.permissions') }}</h2>
+
+        <div class="sp-role-options sp-input-group">
+            <div class="sp-quick-actions sp:px-6 sp:-mx-6">
+                <ul>
+                    <li class="sp-action-group sp-permission-filter sp:@md:pe-1 sp:@md:border-e sp:@md:border-secondary">
+                        <button type="button" class="sp-action sp-button sp-active" data-filter="all">{{ Lang.get('user.filter_all') }}</button>
+                        <button type="button" class="sp-action sp-button" data-filter="granted">{{ Lang.get('user.filter_granted') }} <span class="sp-badge sp-permission-filter-count sp:ms-1 sp:hidden sp:@sm:inline"></span></button>
+                        {% if not locked %}
+                            <button type="button" class="sp-action sp-button" data-filter="implied">{{ Lang.get('user.filter_implied') }} <span class="sp-badge sp-permission-filter-count sp:ms-1 sp:hidden sp:@sm:inline"></span></button>
+                        {% endif %}
+                    </li>
+                    <li class="sp-action-group sp:hidden sp:@md:block sp:flex-1 sp:min-w-0">
+                        <input type="search" class="sp-permission-search sp:w-full sp:max-w-64" placeholder="{{ Lang.get('user.find_permission') }}">
+                    </li>
+                    {% if not locked %}
+                        <li class="sp-action-group sp-description sp:hidden sp:@xs:block sp:ms-auto">
+                            <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                            <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                            <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            {% for id, name in modules|filter((name, id) => permissions[id] is not empty) %}
+                <div class="sp-permission-module sp-input-group sp:mt-6">
+                    <div class="sp:flex sp:flex-wrap sp:items-baseline sp:justify-between sp:gap-x-4 sp:mb-3">
+                        <h3 class="sp:m-0">{{ name }}</h3>
+                        <span class="sp-description sp-permission-count"></span>
                     </div>
 
-                    {% for id, name in modules %}
-                        {% if permissions[id] is not empty %}
-                            <h3>{{ name }}</h3>
-                            <div class="sp:flex sp:flex-wrap">
-                                {% for key, permission in permissions[id] %}
-                                    <div class="sp:w-full sp:sm:w-1/2 sp:xl:w-1/3">
+                    {% for group, groupPermissions in permissions[id] %}
+                        <div class="sp-permission-group sp-input-group{% if not loop.first %} sp:mt-5{% endif %}">
+                            {% if permissions[id]|length > 1 %}
+                                <div class="sp:flex sp:flex-wrap sp:items-baseline sp:justify-between sp:gap-x-4 sp:mb-2">
+                                    <h4 class="sp:m-0">{{ Lang.get('permission.group_' ~ group) }}</h4>
+                                    {% if not locked %}
+                                        <div class="sp-description">
+                                            <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                                            <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                                            <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+
+                            <div class="sp-permission-list">
+                                {% for key, permission in groupPermissions %}
+                                    {% set attrs = impliedPermissions[key] is defined
+                                        ? checkAttrs|merge({'data-implies': impliedPermissions[key]|map(id => 'permission[' ~ id ~ ']')|json_encode})
+                                        : checkAttrs %}
+                                    <div class="sp-permission">
                                         <label>
-                                            {{ form_check('permission[' ~ key ~ ']', true, in_array(key, rolePermissions),
-                                                record.exists and record.id == 1 ? {'disabled': 'disabled'} : {}) }}
+                                            {{ form_check('permission[' ~ key ~ ']', true, in_array(key, rolePermissions), attrs) }}
                                             {{ Lang.get('permission.' ~ permission) }}
+                                            {% if Lang.has('permission.' ~ permission ~ '_desc') %}
+                                                <i class="fa-solid fa-triangle-exclamation sp:ms-1 sp:text-orange-600 sp:dark:text-orange-400 sp:cursor-help" title="{{ Lang.get('permission.' ~ permission ~ '_desc') }}"></i>
+                                            {% endif %}
                                         </label>
                                     </div>
-                                {% else %}
-                                    {{ Lang.get('general.no_permissions_found') }}
                                 {% endfor %}
                             </div>
-                        {% endif %}
+                        </div>
                     {% endfor %}
 
-                    {% if plugins|default is not empty %}
-                        <h3>{{ Lang.choice('core.plugins', 2) }}</h3>
-                        <div class="sp:flex sp:flex-wrap">
-                            {% for key, name in plugins %}
-                                <div  class="sp:w-full sp:sm:w-1/2 sp:xl:w-1/3">
-                                    <label>
-                                        {{ form_check('plugin[' ~ key ~ ']', true, in_array(key, pluginPermissions),
-                                            record.exists and record.id == 1 ? {'disabled': 'disabled'} : {}) }}
-                                        {{ name }}
-                                    </label>
+                    {% if id == reportModuleId and reports|default is not empty %}
+                        <div class="sp-permission-group sp-input-group {% if locked and reports|length == 1 %}sp:mt-3{% endif %}">
+                            {% if not locked and reports|length > 1 %}
+                                <div class="sp-description sp:mt-2 sp:mb-2 sp:@sm:mt-0 sp:@sm:text-right">
+                                    <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                                    <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                                    <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
                                 </div>
-                            {% endfor %}
-                        </div>
+                            {% endif %}
 
-                        {% if permissions['plugin'] is not empty %}
-                            {% for key, name in plugins %}
-                                {% if permissions['plugin'][key] is not empty %}
-                                    <h3>{{ name }}</h3>
-                                    <div class="sp:flex sp:flex-wrap">
-                                        {% for key, permission in permissions['plugin'][key] %}
-                                            <div  class="sp:w-full sp:sm:w-1/2 sp:xl:w-1/3">
-                                                <label>
-                                                    {{ form_check('permission[' ~ key ~ ']', true, in_array(key, rolePermissions),
-                                                        record.exists and record.id == 1 ? {'disabled': 'disabled'} : {}) }}
-                                                    {{ Lang.get(permission) }}
-                                                </label>
-                                            </div>
-                                        {% endfor %}
+                            <div class="sp-permission-list">
+                                {% for key, name in reports %}
+                                    {% set attrs = viewReportPermissionId is not null
+                                        ? checkAttrs|merge({'data-implies': ['permission[' ~ viewReportPermissionId ~ ']']|json_encode})
+                                        : checkAttrs %}
+                                    <div class="sp-permission">
+                                        <label>
+                                            {{ form_check('report[' ~ key ~ ']', true, in_array(key, reportPermissions), attrs) }}
+                                            {{ name }}
+                                        </label>
                                     </div>
-                                {% endif %}
-                            {% endfor %}
-                        {% endif %}
-                    {% endif %}
-
-                    {% if widgets|default is not empty %}
-                        <h3>{{ Lang.choice('core.widget', 2) }}</h3>
-                        <div class="sp:flex sp:flex-wrap">
-                            {% for key, name in widgets %}
-                                <div  class="sp:w-full sp:sm:w-1/2 sp:xl:w-1/3">
-                                    <label>
-                                        {{ form_check('widget[' ~ key ~ ']', true, in_array(key, widgetPermissions),
-                                            record.exists and record.id == 1 ? {'disabled': 'disabled'} : {}) }}
-                                        {{ name }}
-                                    </label>
-                                </div>
-                            {% endfor %}
+                                {% endfor %}
+                            </div>
                         </div>
                     {% endif %}
                 </div>
-            </div>
+            {% endfor %}
 
+            {% if plugins|default is not empty %}
+                <div class="sp-permission-module sp-input-group sp:mt-6">
+                    <div class="sp:flex sp:flex-wrap sp:items-baseline sp:justify-between sp:gap-x-4 sp:mb-3">
+                        <h3 class="sp:m-0">{{ Lang.choice('core.plugins', 2) }}</h3>
+                        <span class="sp-description sp-permission-count"></span>
+                        {% if not locked and plugins|length > 1 %}
+                            <div class="sp-description">
+                                <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                                <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                                <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="sp-permission-list">
+                        {% for key, name in plugins %}
+                            <div class="sp-permission">
+                                <label>
+                                    {{ form_check('plugin[' ~ key ~ ']', true, in_array(key, pluginPermissions), checkAttrs) }}
+                                    {{ name }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if permissions['plugin'] is not empty %}
+                    {% for pluginId, name in plugins %}
+                        {% if permissions['plugin'][pluginId] is not empty %}
+                            <div class="sp-permission-module sp-input-group sp:mt-6">
+                                <div class="sp:flex sp:flex-wrap sp:items-baseline sp:justify-between sp:gap-x-4 sp:mb-3">
+                                    <h3 class="sp:m-0">{{ name }}</h3>
+                                    <span class="sp-description sp-permission-count"></span>
+                                    {% if not locked and permissions['plugin'][pluginId]|length > 1 %}
+                                        <div class="sp-description">
+                                            <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                                            <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                                            <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="sp-permission-list">
+                                    {% for key, permission in permissions['plugin'][pluginId] %}
+                                        <div class="sp-permission">
+                                            <label>
+                                                {{ form_check('permission[' ~ key ~ ']', true, in_array(key, rolePermissions), checkAttrs) }}
+                                                {{ Lang.get(permission) }}
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+            {% endif %}
+
+            {% if widgets|default is not empty %}
+                <div class="sp-permission-module sp-input-group sp:mt-6">
+                    <div class="sp:flex sp:flex-wrap sp:items-baseline sp:justify-between sp:gap-x-4 sp:mb-3">
+                        <h3 class="sp:m-0">{{ Lang.choice('core.widget', 2) }}</h3>
+                        <span class="sp-description sp-permission-count"></span>
+                        {% if not locked and widgets|length > 1 %}
+                            <div class="sp-description">
+                                <button class="as-link check_all">{{ Lang.get('general.check_all') }}</button>
+                                <span class="sp-check-separator">&nbsp;|&nbsp;</span>
+                                <button class="as-link uncheck_all">{{ Lang.get('general.uncheck_all') }}</button>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="sp-permission-list">
+                        {% for key, name in widgets %}
+                            <div class="sp-permission">
+                                <label>
+                                    {{ form_check('widget[' ~ key ~ ']', true, in_array(key, widgetPermissions), checkAttrs) }}
+                                    {{ name }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="sp-description sp-no-permissions sp:mt-6 sp:hidden">{{ Lang.get('general.no_permissions_found') }}</div>
         </div>
 
-        <div class="sp-form-button">
+        <div class="sp-form-button sp-fixed-bottom">
             {{ form_submit(Lang.choice('general.submit', 1)) }}
         </div>
 
     {{ form_close() }}
 
+{% endblock %}
+
+{% block context_sidebar %}
+    <div class="sp-sidebar-panel" data-context-id="role-permissions" data-context-open>
+        <div class="sp-sidebar-panel-header">
+            <div class="sp-icon" title="{{ Lang.get('user.effective_permissions') }}">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h3>{{ Lang.get('user.effective_permissions') }}</h3>
+        </div>
+        <div class="sp-permission-summary"></div>
+    </div>
 {% endblock %}
 
 {% block scripts_footer %}
@@ -147,6 +266,278 @@
                 plugins: ['remove_button'],
                 delimiter: ','
             });
+
+            var $root = $('.sp-role-options');
+            var checkbox = function (name) {
+                return $root.find('input[type="checkbox"][name="' + name + '"]');
+            };
+            var labelOf = function ($checkbox) {
+                return $checkbox.closest('label').text().trim();
+            };
+            var isImplied = function ($checkbox) {
+                return $checkbox.closest('label').children('.sp-implied-by').length > 0;
+            };
+
+            var counts = function ($checkboxes) {
+                var $checked = $checkboxes.filter(':checked');
+                var implied = $checked.filter(function () { return isImplied($(this)); }).length;
+                var text = '{{ Lang.get('user.granted_count')|e('js') }}'.replace(':count', $checked.length).replace(':total', $checkboxes.length);
+                if (implied) {
+                    text += ' \u00b7 ' + '{{ Lang.get('user.implied_count')|e('js') }}'.replace(':count', implied);
+                }
+
+                return {checked: $checked, implied: implied, text: text};
+            };
+
+            var updateSummary = function () {
+                var all = counts($root.find('input[type="checkbox"]'));
+
+                $('.sp-permission-filter [data-filter="granted"] .sp-permission-filter-count').text(all.checked.length - all.implied);
+                $('.sp-permission-filter [data-filter="implied"] .sp-permission-filter-count').text(all.implied);
+
+                var $summary = $('.sp-permission-summary').empty();
+
+                $root.find('.sp-permission-module').each(function () {
+                    var $module = $(this), module = counts($module.find('input[type="checkbox"]'));
+                    $module.find('.sp-permission-count').first().text(module.text);
+                    if (! module.checked.length) {
+                        return;
+                    }
+
+                    var $list = $('<ul class="sp:m-0 sp:mb-2 sp:list-disc">');
+                    module.checked.each(function () {
+                        var $item = $('<li>').append($('<button type="button" class="as-link sp:text-start">')
+                            .attr('data-permission', this.name)
+                            .text(labelOf($(this)))).appendTo($list);
+                        if (isImplied($(this))) {
+                            $item.append($('<span class="sp-description sp:ms-1.5">').text('({{ Lang.get('user.filter_implied')|e('js') }})'));
+                        }
+                    });
+
+                    $('<details class="sp:group sp:border-b sp:border-tertiary">')
+                        .append($('<summary class="sp:flex sp:items-center sp:justify-between sp:gap-x-4 sp:py-2 sp:list-none sp:cursor-pointer sp:[&::-webkit-details-marker]:hidden">')
+                            .append($('<span>').addClass('sp:font-bold').text($module.find('h3').first().text()))
+                            .append($('<span class="sp-description">').text(module.text + ' ').append('<i class="fa-solid fa-chevron-down sp:group-open:rotate-180"></i>')))
+                        .append($list)
+                        .appendTo($summary);
+                });
+            };
+
+            var filter = 'all', search = '';
+            var applyFilter = function () {
+                var $rows = $root.find('.sp-permission').each(function () {
+                    var $row = $(this), $checkbox = $row.find('input[type="checkbox"]');
+                    var show = filter === 'all' || ($checkbox.prop('checked') && (filter === 'granted') !== isImplied($checkbox));
+                    $row.toggleClass('sp:hidden', ! (show && labelOf($checkbox).toLowerCase().indexOf(search) !== -1));
+                });
+                $root.find('.sp-permission-group, .sp-permission-module').each(function () {
+                    $(this).toggleClass('sp:hidden', ! $(this).find('.sp-permission:not(.sp\\:hidden)').length);
+                });
+                $('.sp-no-permissions').toggleClass('sp:hidden', $rows.not('.sp\\:hidden').length > 0);
+
+                // Granted only shows ticked permissions, so there's nothing to check, and implied ones are locked.
+                $root.find('.check_all, .sp-check-separator').toggleClass('sp:hidden', filter !== 'all');
+                $root.find('.uncheck_all').toggleClass('sp:hidden', filter === 'implied');
+            };
+            $('.sp-permission-filter .sp-action').on('click', function () {
+                $(this).addClass('sp-active').siblings().removeClass('sp-active');
+                filter = $(this).data('filter');
+                applyFilter();
+            });
+            $('.sp-permission-search').on('input', function () {
+                search = $(this).val().trim().toLowerCase();
+                applyFilter();
+            });
+
+            // Clicking a permission in the sidebar or an implied tooltip scrolls to it.
+            $(document).on('click', 'button[data-permission]', function () {
+                tippy.hideAll({duration: 0});
+
+                var $row = checkbox($(this).data('permission')).closest('.sp-permission');
+                if ($row.hasClass('sp:hidden')) {
+                    $('.sp-permission-search').val('');
+                    search = '';
+                    $('.sp-permission-filter .sp-action[data-filter="all"]').trigger('click');
+                }
+
+                $row[0].scrollIntoView({behavior: 'smooth', block: 'center'});
+                $row.addClass('sp:ring-2 sp:ring-primary-200');
+                setTimeout(function () {
+                    $row.removeClass('sp:ring-2 sp:ring-primary-200');
+                }, 1500);
+            });
+
+            // Check / uncheck all only applies to the permissions the filter and search leave visible. Stops the
+            // event reaching the general handler (main.js), which would include the hidden ones.
+            $root.on('click', '.check_all, .uncheck_all', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                $(this).closest('.sp-input-group')
+                    .find('.sp-permission:not(.sp\\:hidden) input[type="checkbox"]')
+                    .prop('checked', $(this).hasClass('check_all'))
+                    .trigger('change');
+            });
+
+            var refreshTimer;
+            var refresh = function () {
+                clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(function () {
+                    updateSummary();
+                    applyFilter();
+                });
+            };
+            $root.on('change', 'input[type="checkbox"]', refresh);
+
+            {% if not locked %}
+                // A permission that includes others (e.g. Edit Any Message includes Edit Own Messages and
+                // View Tickets) ticks and locks them. Each stays locked while anything that includes it is
+                // ticked, and once nothing does it's unlocked and put back to how it was before being locked.
+                // Only the checkboxes: form_check() also renders a hidden value="0" input with the same name and attributes.
+                var $implies = $root.find('input[type="checkbox"][data-implies]');
+                var impliedNames = [];
+                $implies.each(function () {
+                    $.each($(this).data('implies'), function (i, name) {
+                        if (impliedNames.indexOf(name) === -1) {
+                            impliedNames.push(name);
+                        }
+                    });
+                });
+
+                // "Implied via ..." with each permission that grants it as a link to that permission.
+                var impliedByTooltip = function (reference) {
+                    var parts = '{{ Lang.get('user.implied_by')|e('js') }}'.split(':permissions');
+                    var $content = $('<span class="sp-implied-by-tooltip">').text(parts[0]);
+                    $.each($(reference).data('by') || [], function (i, name) {
+                        if (i > 0) {
+                            $content.append(', ');
+                        }
+                        $('<button type="button" class="as-link sp:underline">').attr('data-permission', name).text(labelOf(checkbox(name))).appendTo($content);
+                    });
+
+                    return $content.append(document.createTextNode(parts.slice(1).join(':permissions')))[0];
+                };
+
+                var syncImplied = function () {
+                    // Repeat until nothing changes, so chains of permissions are followed however deep: locking one
+                    // ticks it and so locks the permissions it includes (e.g. Lock -> Close -> Update Status), and
+                    // unlocking one can untick it and so release the permissions it includes. The limit is only a
+                    // safeguard, as the chains can't loop.
+                    var changed, passes = 0;
+                    do {
+                        changed = false;
+
+                        var lockedBy = {};
+                        $implies.filter(':checked').each(function () {
+                            var by = this.name;
+                            $.each($(this).data('implies'), function (i, name) {
+                                (lockedBy[name] = lockedBy[name] || []).push(by);
+                            });
+                        });
+
+                        $.each(impliedNames, function (i, name) {
+                            var $implied = checkbox(name);
+                            var isLocked = $implied.prop('disabled');
+                            var $note = $implied.closest('label').children('.sp-implied-by');
+
+                            // Unticked while locked (e.g. by "uncheck all"), so it shouldn't be restored as ticked.
+                            if (isLocked && ! $implied.prop('checked')) {
+                                $implied.data('was-checked', false);
+                            }
+
+                            if (lockedBy[name]) {
+                                if (! isLocked) {
+                                    $implied.data('was-checked', $implied.prop('checked'));
+                                    changed = true;
+                                }
+
+                                $implied.prop('checked', true).prop('disabled', true);
+                                if (! $note.length) {
+                                    $note = $('<i class="fa-solid fa-diagram-project sp-implied-by sp:ms-1 sp:text-tertiary sp:cursor-help"></i>').appendTo($implied.closest('label'));
+                                    tippy($note[0], {
+                                        content: impliedByTooltip,
+                                        onShow: function (instance) {
+                                            instance.setContent(impliedByTooltip(instance.reference));
+                                        },
+                                        interactive: true,
+                                        interactiveDebounce: 100,
+                                        appendTo: document.body,
+                                        touch: ['hold', 500],
+                                        zIndex: 10052,
+                                    });
+                                }
+                                $note.data('by', lockedBy[name]);
+                            } else if (isLocked) {
+                                var wasChecked = $implied.data('was-checked') === true;
+                                changed = changed || ! wasChecked;
+                                $implied.prop('checked', wasChecked).prop('disabled', false);
+                                $note.each(function () { this._tippy && this._tippy.destroy(); }).remove();
+                            }
+                        });
+                    } while (changed && ++passes < 20);
+                };
+                $implies.on('change', function (e) {
+                    // Only confirm a user's own click, not "check all" or the submit handler below.
+                    if (! e.originalEvent || ! $(this).prop('checked')) {
+                        return syncImplied();
+                    }
+
+                    var $this = $(this), label = labelOf($this), names = [], queue = $this.data('implies').slice();
+                    while (queue.length) {
+                        var name = queue.shift(), $implied = checkbox(name);
+                        if (names.indexOf(name) === -1 && ! $implied.prop('checked')) {
+                            names.push(name);
+                            queue = queue.concat($implied.data('implies') || []);
+                        }
+                    }
+
+                    if (! names.length) {
+                        return syncImplied();
+                    }
+
+                    $this.prop('checked', false);
+
+                    var $html = $('<div class="sp:text-start">')
+                        .append($('<p>').text('{{ Lang.get('user.implied_confirm_desc')|e('js') }}'));
+                    // Listed as "Module -> Group -> Permission", like the 403 page.
+                    var $list = $('<ul class="sp:list-none sp:px-6 sp:py-3 sp:bg-secondary sp:text-primary sp:rounded">').appendTo($html);
+                    $.each(names, function (i, name) {
+                        var $implied = checkbox(name);
+                        var $item = $('<li class="sp:py-1">').append('<i class="fa-solid fa-key sp:me-2"></i>').appendTo($list);
+                        $implied.closest('.sp-permission-module').find('h3').first()
+                            .add($implied.closest('.sp-permission-group').find('h4').first())
+                            .each(function () {
+                                $item.append(document.createTextNode($(this).text().trim() + ' -> '));
+                            });
+                        $item.append($('<strong>').text(labelOf($implied)));
+                    });
+                    $html.append($('<p class="sp:mb-0">').text('{{ Lang.get('user.implied_confirm_locked')|e('js') }}'.replace(':permission', function () { return label; })));
+
+                    Swal.fire({
+                        title: '{{ Lang.get('user.implied_confirm_title')|e('js') }}'.replace(':permission', function () { return label; }),
+                        html: $html[0],
+                        showCancelButton: true,
+                        confirmButtonText: '{{ Lang.get('user.implied_confirm_button')|e('js') }}'.replace(':count', names.length + 1),
+                        cancelButtonText: Lang.get('general.cancel')
+                    }).then(function (result) {
+                        if (result.value) {
+                            $this.prop('checked', true);
+                            syncImplied();
+                            refresh();
+                        }
+                    });
+                });
+                syncImplied();
+
+                // Disabled checkboxes aren't submitted, so re-enable them to save the implied permissions too.
+                $implies.closest('form').on('submit', function () {
+                    $.each(impliedNames, function (i, name) {
+                        checkbox(name).prop('disabled', false);
+                    });
+                });
+            {% endif %}
+
+            refresh();
         });
     </script>
 {% endblock %}

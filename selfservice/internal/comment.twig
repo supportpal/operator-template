@@ -2,8 +2,8 @@
     <div class="sp-message sp-comment sp:flex {% if comment.parent_id %}sp:px-0{% endif %}" data-id="{{ comment.id }}">
         <a id="comment-{{ comment.id }}"></a>
 
-        <div class="sp-message-avatar sp:flex-none sp:hidden sp:w-8 sp:pt-1.5 sp:me-3 sp:z-10 sp:md:block {% if not comment.parent_id %}sp:xl:w-12 sp:xl:pt-2 sp:xl:-ms-2{% endif %}">
-            <img src="{{ comment.author.avatar_url }}" class="sp-avatar sp:max-w-8 {% if not comment.parent_id %}sp:xl:max-w-12{% endif %}" loading="lazy" />
+        <div class="sp-message-avatar sp:flex-none sp:hidden sp:w-8 sp:pt-1.5 sp:me-3 sp:z-10 sp:@md:block {% if not comment.parent_id %}sp:@xl:w-12 sp:@xl:pt-2 sp:@xl:-ms-2{% endif %}">
+            <img src="{{ comment.author.avatar_url }}" class="sp-avatar sp:max-w-8 {% if not comment.parent_id %}sp:@xl:max-w-12{% endif %}" loading="lazy" />
         </div>
 
         <div class="sp-message-content sp:grow">
@@ -29,7 +29,8 @@
                 {% endif %}
 
                 {% if comment.children is not empty %}
-                    {% if comment.more|default is not empty and comment_ordering == 1 %}
+                    {% set newest_first = comment_ordering is same as(enum('App\\Modules\\Selfservice\\Models\\Enums\\CommentOrder').Newest) %}
+                    {% if comment.more|default is not empty and newest_first %}
                         <button class="sp-show-children-comments sp-button sp-button-sm sp:mt-3" data-parent="{{ comment.id }}">
                             {{ Lang.get('selfservice.view_all_replies') }} &raquo;
                         </button>
@@ -37,11 +38,11 @@
 
                     <div class="sp:mt-3">
                         {% include 'operator.' ~ template ~ '.selfservice.internal.comment'
-                            with {'comments': comment_ordering == 1 ? comment.children|reverse(true) : comment.children}
+                            with {'comments': newest_first ? comment.children|reverse(true) : comment.children}
                         %}
                     </div>
 
-                    {% if comment.more|default is not empty and comment_ordering != 1 %}
+                    {% if comment.more|default is not empty and not newest_first %}
                         <button class="sp-show-children-comments sp-button sp-button-sm sp:mt-3" data-parent="{{ comment.id }}">
                             {{ Lang.get('selfservice.view_all_replies') }} &raquo;
                         </button>

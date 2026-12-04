@@ -1,4 +1,5 @@
-<div class="sp-phone-number {% if hide|default is not empty %}sp:hidden{% endif %}">
+{# Read-only rows are plain text, so they need less space than inputs. #}
+<div class="sp-phone-number {% if form_is_readonly() %}sp:mb-1 sp:last:mb-0{% endif %} {% if hide|default is not empty %}sp:hidden{% endif %}">
     <div class="sp:flex">
         <div class="sp:flex-initial">
             {{ form_hidden('phone[' ~ (number|default is not empty ? number.id : '') ~ '][id]', number|default is not empty ? number.id : null) }}
@@ -6,16 +7,17 @@
             {{ form_tel('phone[' ~ (number|default is not empty ? number.id : '') ~ '][number]', number|default is not empty ? number.number : null, number|default is not empty ? {'readonly': 'readonly'} : {}) }}
         </div>
 
+        {% if not form_is_readonly() %}
         <div class="sp:flex-none sp:relative sp:ms-2">
             <div class="sp-dropdown-container">
                 <span class="sp-action sp-button sp:px-2">
                     <i class="fa-solid fa-ellipsis-v"></i>
                 </span>
-                <div class="sp-dropdown sp:end-0 sp:md:end-auto">
-                    <ul class="sp:text-end sp:md:text-start">
+                <div class="sp-dropdown sp:end-0 sp:@md:end-auto">
+                    <ul class="sp:text-end sp:@md:text-start">
                         {% if number|default is not empty and not number.is_verified %}
                             <li>
-                                <a class="sp-mark-number-verified" data-id="{{ number.id }}" data-route="{{ route('user.operator.user.mark_number_verified', record.id) }}">
+                                <a class="sp-mark-number-verified" data-id="{{ number.id }}" data-route="{{ route('user.operator.' ~ (record.isOperator() ? 'operator' : 'user') ~ '.mark_number_verified', record.id) }}">
                                     {{ Lang.get('general.mark_as_verified') }}
                                 </a>
                             </li>
@@ -27,9 +29,10 @@
                 </div>
             </div>
         </div>
+        {% endif %}
 
         {% if number|default is not empty and not number.is_verified %}
-            <div class="sp-number-not-verified sp:flex-none sp:relative sp:p-2 sp:pe-0 sp:text-orange-600">
+            <div class="sp-number-not-verified sp:flex-none sp:relative {{ form_is_readonly() ? 'sp:ps-2' : 'sp:p-2 sp:pe-0' }} sp:text-orange-600">
                 <i class="fa-fw fa-solid fa-exclamation-circle" title="{{ Lang.get('general.not_verified') }}"></i>
             </div>
         {% endif %}
